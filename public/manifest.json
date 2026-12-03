@@ -1,0 +1,11 @@
+{
+  "name": "BuildIt — Portfolio & Résumé Builder",
+  "short_name": "BuildIt",
+  "description": "A free, private portfolio and résumé builder that runs in your browser.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f4ef",
+  "theme_color": "#f6f4ef",
+  "icons": [{ "src": "/icon-192.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }],
+  "categories": ["productivity", "design"]
+}

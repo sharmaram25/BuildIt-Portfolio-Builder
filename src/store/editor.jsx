@@ -1,0 +1,231 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
+import { createSection } from '../sections/registry';
+import { uid, clone } from '../lib/utils';
+import { useToast } from './toast';
+
+const HISTORY_LIMIT = 100;
+const COALESCE_MS = 1200;
+
+const initial = { project: null, past: [], future: [], selectedId: null, lastKey: null, lastAt: 0, rev: 0 };
+
+/** Apply a project change, recording history. Rapid edits to the same field merge into one undo step. */
+function commit(state, project, key) {
+  const now = Date.now();
+  const coalesce = key && key === state.lastKey && now - state.lastAt < COALESCE_MS;
+  return {
+    ...state,
+    project: { ...project, updatedAt: now },
+    past: coalesce ? state.past : [...state.past, state.project].slice(-HISTORY_LIMIT),
+    future: [],
+    lastKey: key || null,
+    lastAt: now,
+    rev: state.rev + 1,
+  };
+}
+
+const mapSection = (project, id, fn) => ({ ...project, sections: project.sections.map((s) => (s.id === id ? fn(s) : s)) });
+
+function reducer(state, a) {
+  const p = state.project;
+  switch (a.type) {
+    case 'load':
+      return { ...initial, project: a.project };
+    case 'select':
+      return { ...state, selectedId: a.id, lastKey: null };
+    case 'rename':
+      return commit(state, { ...p, name: a.name }, 'rename');
+    case 'theme':
+      return commit(state, { ...p, theme: { ...p.theme, ...a.patch } }, a.key ? `theme:${a.key}` : null);
+    case 'resume': {
+      const cur = p.resume || {};
+      const next = { ...cur, ...a.patch };
+      if (a.patch.letter) next.letter = { ...(cur.letter || {}), ...a.patch.letter };
+      if (a.patch.blocks) next.blocks = { ...cur.blocks, ...Object.fromEntries(Object.entries(a.patch.blocks).map(([k, v]) => [k, { ...(cur.blocks?.[k] || {}), ...v }])) };
+      return commit(state, { ...p, resume: next }, a.key ? `resume:${a.key}` : null);
+    }
+    case 'resumeNew': {
+      const copy = { ...clone(p.resume), id: uid('r_'), name: a.name || 'New version' };
+      return commit(state, { ...p, resume: copy, resumeVersions: [...(p.resumeVersions || []), p.resume] });
+    }
+    case 'resumeSwitch': {
+      const target = (p.resumeVersions || []).find((v) => v.id === a.id);
+      if (!target) return state;
+      return commit(state, { ...p, resume: target, resumeVersions: [...p.resumeVersions.filter((v) => v.id !== a.id), p.resume] });
+    }
+    case 'resumeDelete': {
+      const [next, ...rest] = p.resumeVersions || [];
+      if (!next) return state;
+      return commit(state, { ...p, resume: next, resumeVersions: rest });
+    }
+    case 'settings': {
+      const next = { ...p.settings };
+      for (const [k, v] of Object.entries(a.patch)) next[k] = v && typeof v === 'object' && !Array.isArray(v) ? { ...p.settings[k], ...v } : v;
+      return commit(state, { ...p, settings: next }, a.key ? `settings:${a.key}` : null);
+    }
+    case 'add': {
+      const s = a.section || createSection(a.sectionType, a.data, a.style);
+      const sections = [...p.sections];
+      const at = a.index == null ? sections.length : Math.max(0, Math.min(a.index, sections.length));
+      sections.splice(at, 0, s);
+      return { ...commit(state, { ...p, sections }), selectedId: s.id };
+    }
+    case 'data':
+      return commit(state, mapSection(p, a.id, (s) => ({ ...s, touched: true, data: { ...s.data, ...a.patch } })), a.key ? `data:${a.id}:${a.key}` : null);
+    case 'style':
+      return commit(state, mapSection(p, a.id, (s) => ({ ...s, style: { ...s.style, ...a.patch } })), a.key ? `style:${a.id}:${a.key}` : null);
+    case 'toggleHidden':
+      return commit(state, mapSection(p, a.id, (s) => ({ ...s, hidden: !s.hidden })));
+    case 'markDone':
+      return commit(state, mapSection(p, a.id, (s) => ({ ...s, touched: true })));
+    case 'remove': {
+      const sections = p.sections.filter((s) => s.id !== a.id);
+      return { ...commit(state, { ...p, sections }), selectedId: state.selectedId === a.id ? null : state.selectedId };
+    }
+    case 'duplicate': {
+      const idx = p.sections.findIndex((s) => s.id === a.id);
+      if (idx < 0) return state;
+      const copy = clone(p.sections[idx]);
+      copy.id = uid('s_');
+      if (copy.style?.anchor) copy.style.anchor = `${copy.style.anchor}-2`;
+      const sections = [...p.sections];
+      sections.splice(idx + 1, 0, copy);
+      return { ...commit(state, { ...p, sections }), selectedId: copy.id };
+    }
+    case 'move': {
+      const from = p.sections.findIndex((s) => s.id === a.id);
+      const to = a.to;
+      if (from < 0 || to < 0 || to >= p.sections.length || from === to) return state;
+      const sections = [...p.sections];
+      const [it] = sections.splice(from, 1);
+      sections.splice(to, 0, it);
+      return commit(state, { ...p, sections });
+    }
+    case 'apply':
+      return commit(state, { ...a.project, id: p.id });
+    case 'restore':
+      return { ...commit(state, { ...a.project, id: p.id, name: p.name }), selectedId: null };
+    case 'undo': {
+      if (!state.past.length) return state;
+      const prev = state.past[state.past.length - 1];
+      return { ...state, project: prev, past: state.past.slice(0, -1), future: [state.project, ...state.future], lastKey: null, rev: state.rev + 1, selectedId: prev.sections.some((s) => s.id === state.selectedId) ? state.selectedId : null };
+    }
+    case 'redo': {
+      if (!state.future.length) return state;
+      const next = state.future[0];
+      return { ...state, project: next, past: [...state.past, state.project], future: state.future.slice(1), lastKey: null, rev: state.rev + 1, selectedId: next.sections.some((s) => s.id === state.selectedId) ? state.selectedId : null };
+    }
+    default:
+      return state;
+  }
+}
+
+const EditorContext = createContext(null);
+
+export function EditorProvider({ project, onSave, children }) {
+  const [state, dispatch] = useReducer(reducer, initial, () => ({ ...initial, project }));
+  const toast = useToast();
+  const saveState = useRef({ status: 'saved', savedRev: 0, at: Date.now(), error: null });
+  const listeners = useRef(new Set());
+  const timer = useRef(null);
+  const latest = useRef(state);
+  latest.current = state;
+
+  const notify = () => listeners.current.forEach((fn) => fn());
+
+  const flush = useCallback(async () => {
+    clearTimeout(timer.current);
+    const { project: p, rev } = latest.current;
+    if (rev === saveState.current.savedRev) return;
+    saveState.current = { ...saveState.current, status: 'saving' };
+    notify();
+    try {
+      await onSave(p);
+      saveState.current = { status: latest.current.rev === rev ? 'saved' : 'dirty', savedRev: rev, at: Date.now(), error: null };
+    } catch (err) {
+      const quota = err?.name === 'QuotaExceededError' || /quota/i.test(err?.message || '');
+      saveState.current = { ...saveState.current, status: 'error', error: quota ? 'Storage is full. Remove large images or delete old portfolios.' : 'Couldn’t save. Your changes are kept in this tab.' };
+    }
+    notify();
+  }, [onSave]);
+
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
+
+  // Debounced autosave
+  useEffect(() => {
+    if (state.rev === 0 || state.rev === saveState.current.savedRev) return;
+    saveState.current = { ...saveState.current, status: 'dirty' };
+    notify();
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => flushRef.current(), 700);
+  }, [state.rev]);
+
+  // Save when leaving
+  useEffect(() => {
+    const before = (e) => {
+      if (latest.current.rev !== saveState.current.savedRev) {
+        flush();
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', before);
+    return () => {
+      window.removeEventListener('beforeunload', before);
+      flush();
+    };
+  }, [flush]);
+
+  const actions = useMemo(
+    () => ({
+      select: (id) => dispatch({ type: 'select', id }),
+      rename: (name) => dispatch({ type: 'rename', name }),
+      theme: (patch, key) => dispatch({ type: 'theme', patch, key }),
+      settings: (patch, key) => dispatch({ type: 'settings', patch, key }),
+      resume: (patch, key) => dispatch({ type: 'resume', patch, key }),
+      resumeNew: (name) => dispatch({ type: 'resumeNew', name }),
+      resumeSwitch: (id) => dispatch({ type: 'resumeSwitch', id }),
+      resumeDelete: () => dispatch({ type: 'resumeDelete' }),
+      add: (sectionType, index, data, style) => dispatch({ type: 'add', sectionType, index, data, style }),
+      insert: (section, index) => dispatch({ type: 'add', section, index }),
+      data: (id, patch, key) => dispatch({ type: 'data', id, patch, key }),
+      style: (id, patch, key) => dispatch({ type: 'style', id, patch, key }),
+      toggleHidden: (id) => dispatch({ type: 'toggleHidden', id }),
+      markDone: (id) => dispatch({ type: 'markDone', id }),
+      remove: (id) => {
+        dispatch({ type: 'remove', id });
+        toast.info('Section deleted', { action: { label: 'Undo', onClick: () => dispatch({ type: 'undo' }) } });
+      },
+      duplicate: (id) => dispatch({ type: 'duplicate', id }),
+      move: (id, to) => dispatch({ type: 'move', id, to }),
+      restore: (project) => dispatch({ type: 'restore', project }),
+      apply: (project) => dispatch({ type: 'apply', project }),
+      undo: () => dispatch({ type: 'undo' }),
+      redo: () => dispatch({ type: 'redo' }),
+      flush,
+    }),
+    [flush, toast]
+  );
+
+  const value = useMemo(
+    () => ({
+      ...state,
+      actions,
+      canUndo: state.past.length > 0,
+      canRedo: state.future.length > 0,
+      selected: state.project?.sections.find((s) => s.id === state.selectedId) || null,
+      saveState,
+      subscribeSave: (fn) => {
+        listeners.current.add(fn);
+        return () => listeners.current.delete(fn);
+      },
+    }),
+    [state, actions]
+  );
+
+  return <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;
+}
+
+export function useEditor() {
+  return useContext(EditorContext);
+}
