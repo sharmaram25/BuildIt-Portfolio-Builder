@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import LiveFrame from '../ui/LiveFrame';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { LuSearch, LuGripVertical, LuEye, LuEyeOff, LuPlus, LuX, LuCircleCheck, LuCircleAlert, LuInfo, LuCheck, LuShieldCheck } from 'react-icons/lu';
 import { useEditor } from '../store/editor';
-import { SECTIONS, CATEGORIES, sectionLabel, getDef } from '../sections/registry';
+import { SECTIONS, CATEGORIES, sectionLabel, getDef, createSection } from '../sections/registry';
 import { ACCENTS, FONT_PAIRS, accentSwatch, buildTokens, deriveAccent, normalizeHex } from '../lib/theme';
 import { analyse } from '../lib/health';
 import { Segmented, Toggle, useThemeFonts } from '../ui';
@@ -25,9 +27,39 @@ export function PanelShell({ title, subtitle, children, onClose, footer }) {
 }
 
 // ---------------------------------------------------------------- Add
+/** Floating live preview of a section type, rendered with the portfolio's own theme. */
+function SectionPreview({ type, project }) {
+  const preview = useMemo(() => {
+    if (!type) return null;
+    return { ...project, sections: [{ ...createSection(type), touched: true }], settings: { ...project.settings, nav: { ...project.settings.nav, show: false }, footer: { ...project.settings.footer, show: false } } };
+  }, [type, project.theme]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!preview) return null;
+  const def = getDef(type);
+  return createPortal(
+    <div className="buildit-pop pointer-events-none fixed left-[368px] top-[72px] z-[60] w-[480px] overflow-hidden rounded-xl bg-white shadow-pop ring-1 ring-ink/10" style={{ transformOrigin: 'top left' }} aria-hidden="true">
+      <div className="flex items-center justify-between border-b border-ink/10 px-3 py-2">
+        <span className="text-[12.5px] font-semibold text-ink">{def.label}</span>
+        <span className="text-[11.5px] text-ink-600">{def.variants.length > 1 ? `${def.variants.length} layouts · ` : ''}click to add</span>
+      </div>
+      <div className="relative">
+        <LiveFrame key={type} project={preview} width={1100} height={620} title={`${def.label} preview`} className="w-full" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 export function AddPanel({ insertAt, setInsertAt, onClose }) {
   const { project, actions } = useEditor();
   const [q, setQ] = useState('');
+  const [hover, setHover] = useState(null);
+  const hoverTimer = useRef(0);
+  const hoverOn = (type) => {
+    clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => setHover(type), type ? 160 : 60);
+  };
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
   const used = useMemo(() => new Set(project.sections.map((s) => s.type)), [project.sections]);
   const query = q.trim().toLowerCase();
   const list = Object.entries(SECTIONS).filter(([, d]) => !query || d.label.toLowerCase().includes(query) || d.description.toLowerCase().includes(query));
@@ -61,7 +93,7 @@ export function AddPanel({ insertAt, setInsertAt, onClose }) {
             <div key={cat.id} className="mb-3">
               <p className="eyebrow px-2 pb-1 pt-2">{cat.label}</p>
               {items.map(([type, d]) => (
-                <button key={type} onClick={() => add(type)} className="group flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left hover:bg-ink/[0.045]">
+                <button key={type} onClick={() => add(type)} onMouseEnter={() => hoverOn(type)} onMouseLeave={() => hoverOn(null)} onFocus={() => hoverOn(type)} onBlur={() => hoverOn(null)} className="group flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left transition-transform hover:bg-ink/[0.045] active:scale-[0.98]">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-ink/10 bg-paper-50 text-ink-600 transition-colors group-hover:border-ink group-hover:bg-ink group-hover:text-paper-50">
                     <LuPlus className="h-3.5 w-3.5" />
                   </span>
@@ -79,6 +111,7 @@ export function AddPanel({ insertAt, setInsertAt, onClose }) {
         })}
         {!list.length && <p className="px-2 py-8 text-center text-[13px] text-ink-600">Nothing matches “{q}”.</p>}
       </div>
+      {hover && !['divider', 'spacer'].includes(hover) && <SectionPreview type={hover} project={project} />}
     </PanelShell>
   );
 }

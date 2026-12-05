@@ -1,5 +1,5 @@
 import { LuMail, LuPhone, LuMapPin, LuPlus } from 'react-icons/lu';
-import { Section, Container, Header, Btn, ExtLink, EmptyHint, useSite, Editable } from '../kit';
+import { Section, Container, Header, Btn, ExtLink, EmptyHint, useSite, Editable, Item, AddItem } from '../kit';
 import { SOCIAL_PLATFORMS } from '../icons';
 import { mapEmbed } from '../../lib/media';
 import { cx } from '../../lib/utils';
@@ -53,21 +53,23 @@ function ContactForm({ d }) {
   );
 }
 
-function Details({ d, center }) {
+function Details({ d, section, center }) {
+  const { mode, edit } = useSite();
+  const editing = mode === 'edit' && edit?.selectedId === section.id;
   const rows = [
-    d.email && { icon: LuMail, label: 'Email', text: d.email, to: `mailto:${d.email}` },
-    d.phone && { icon: LuPhone, label: 'Phone', text: d.phone, to: `tel:${d.phone.replace(/[^\d+]/g, '')}` },
-    d.location && { icon: LuMapPin, label: 'Location', text: d.location },
+    (d.email || editing) && { key: 'email', icon: LuMail, label: 'Email', text: d.email, to: `mailto:${d.email}` },
+    (d.phone || editing) && { key: 'phone', icon: LuPhone, label: 'Phone', text: d.phone, to: `tel:${(d.phone || '').replace(/[^\d+]/g, '')}` },
+    (d.location || editing) && { key: 'location', icon: LuMapPin, label: 'Location', text: d.location },
   ].filter(Boolean);
   if (!rows.length) return null;
   return (
     <dl className={cx('space-y-5', center && 'mx-auto inline-block text-left')}>
-      {rows.map(({ icon: Icon, label, text, to }) => (
+      {rows.map(({ key, icon: Icon, label, text, to }) => (
         <div key={label} className="flex items-start gap-4">
           <Icon aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-site-accent-text" />
           <div>
             <dt className="text-[13px] text-site-muted">{label}</dt>
-            <dd className="text-lg font-medium">{to ? <a href={to} className="hover:underline underline-offset-4">{text}</a> : text}</dd>
+            <dd className="text-lg font-medium">{mode === 'edit' ? <Editable section={section} field={key} required placeholder={label}>{text}</Editable> : to ? <a href={to} className="hover:underline underline-offset-4">{text}</a> : text}</dd>
           </div>
         </div>
       ))}
@@ -84,7 +86,7 @@ export function Contact({ section }) {
           <Header data={d} section={section} align="center" />
           {d.email && (
             <a href={`mailto:${d.email}`} className="site-heading break-all text-3xl text-site-accent-text underline decoration-1 underline-offset-[6px] hover:decoration-2 md:text-5xl">
-              {d.email}
+              <Editable section={section} field="email" required placeholder="you@example.com">{d.email}</Editable>
             </a>
           )}
           {(d.phone || d.location) && (
@@ -100,7 +102,7 @@ export function Contact({ section }) {
       <Container className={cx('grid gap-12', d.formEnabled && 'md:grid-cols-[0.9fr_1.1fr] md:gap-16')}>
         <div>
           <Header data={d} section={section} className="!mb-10" />
-          <Details d={d} />
+          <Details d={d} section={section} />
         </div>
         {d.formEnabled && <ContactForm d={d} />}
       </Container>
@@ -116,16 +118,16 @@ export function SocialLinks({ section }) {
   return (
     <Section section={section}>
       <Container className={cx(iconsOnly && 'text-center')}>
-        {d.title && <h2 className={cx('site-heading mb-8 text-2xl md:text-3xl')}>{d.title}</h2>}
+        <Editable section={section} field="title" as="h2" placeholder="Heading, e.g. Elsewhere" className="site-heading mb-8 block text-2xl md:text-3xl">{d.title}</Editable>
         {!items.length && <EmptyHint>Add profile links in the panel.</EmptyHint>}
         <ul className={cx(iconsOnly ? 'flex flex-wrap justify-center gap-3' : 'grid gap-px overflow-hidden rounded-site border border-site-border bg-site-border sm:grid-cols-2 md:grid-cols-3')}>
-          {items.map((l) => {
+          {items.map((l, i) => {
             const p = SOCIAL_PLATFORMS[l.platform] || SOCIAL_PLATFORMS.other;
             const Icon = p.icon;
             const text = l.label || p.label;
             const missing = !l.url;
             return (
-              <li key={l.id} className={cx(!iconsOnly && 'bg-site-bg')}>
+              <Item as="li" key={l.id} section={section} item={l} index={i} count={items.length} horizontal className={cx(!iconsOnly && 'bg-site-bg')}>
                 <ExtLink
                   to={l.url}
                   className={cx(
@@ -139,10 +141,11 @@ export function SocialLinks({ section }) {
                   {iconsOnly ? <span className="sr-only">{text}</span> : <span className="font-medium">{text}{missing && ' — add URL'}</span>}
                   {!iconsOnly && !missing && <span aria-hidden="true" className="ml-auto text-site-muted">↗</span>}
                 </ExtLink>
-              </li>
+              </Item>
             );
           })}
         </ul>
+        <AddItem section={section} label="Add a link" />
       </Container>
     </Section>
   );
@@ -166,12 +169,12 @@ export function Newsletter({ section }) {
       <Container>
         <div className={cx('flex flex-col gap-8 md:flex-row md:items-center md:justify-between', card && 'site-card p-8 md:p-12')}>
           <div className="max-w-xl">
-            {d.title && <Editable section={section} field="title" as="h2" className="block site-heading text-3xl leading-tight md:text-4xl">{d.title}</Editable>}
-            {d.subtitle && <Editable section={section} field="subtitle" as="p" multiline className="block mt-3 text-[17px] leading-relaxed text-site-muted">{d.subtitle}</Editable>}
+            <Editable section={section} field="title" as="h2" placeholder="Heading" className="block site-heading text-3xl leading-tight md:text-4xl">{d.title}</Editable>
+            <Editable section={section} field="subtitle" as="p" multiline placeholder="What subscribers get" className="block mt-3 text-[17px] leading-relaxed text-site-muted">{d.subtitle}</Editable>
           </div>
           <div className="md:w-[420px]">
             {form}
-            {d.note && <Editable section={section} field="note" as="p" multiline className="block mt-3 text-[13px] text-site-muted">{d.note}</Editable>}
+            <Editable section={section} field="note" as="p" multiline placeholder="Small print (optional)" className="block mt-3 text-[13px] text-site-muted">{d.note}</Editable>
           </div>
         </div>
       </Container>
@@ -231,12 +234,12 @@ export function CallToAction({ section }) {
     <Section section={section}>
       <Container className={cx(split ? 'flex flex-col gap-8 md:flex-row md:items-end md:justify-between' : 'text-center')}>
         <div className={cx(!split && 'mx-auto max-w-3xl')}>
-          <Editable section={section} field="title" as="h2" className="block site-heading text-4xl leading-[1.05] md:text-6xl">{d.title}</Editable>
-          {d.subtitle && <Editable section={section} field="subtitle" as="p" multiline className="block mt-5 text-lg text-site-muted">{d.subtitle}</Editable>}
+          <Editable section={section} field="title" as="h2" required multiline placeholder="Heading" className="block site-heading text-4xl leading-[1.05] md:text-6xl">{d.title}</Editable>
+          <Editable section={section} field="subtitle" as="p" multiline placeholder="Supporting text (optional)" className="block mt-5 text-lg text-site-muted">{d.subtitle}</Editable>
         </div>
         <div className={cx('flex flex-wrap gap-3', !split && 'mt-10 justify-center')}>
-          <Btn label={d.primaryLabel} to={d.primaryHref} />
-          <Btn label={d.secondaryLabel} to={d.secondaryHref} kind="secondary" />
+          <Btn label={d.primaryLabel} to={d.primaryHref} section={section} field="primaryLabel" />
+          <Btn label={d.secondaryLabel} to={d.secondaryHref} kind="secondary" section={section} field="secondaryLabel" />
         </div>
       </Container>
     </Section>
@@ -245,6 +248,10 @@ export function CallToAction({ section }) {
 
 export function FAQ({ section }) {
   const d = section.data;
+  const { mode } = useSite();
+  const editing = mode === 'edit';
+  const Q = (q, cls, as) => <Editable section={section} item={q} field="question" as={as} required placeholder="Question?" className={cls}>{q.question}</Editable>;
+  const A = (q, cls, as = 'p') => <Editable section={section} item={q} field="answer" as={as} multiline required placeholder="Answer" className={cls}>{q.answer}</Editable>;
   const items = d.items || [];
   const columns = section.style.variant === 'columns';
   return (
@@ -254,26 +261,37 @@ export function FAQ({ section }) {
         {!items.length && <EmptyHint>Add a question in the panel.</EmptyHint>}
         {columns ? (
           <dl className="grid gap-x-12 gap-y-10 md:grid-cols-2">
-            {items.map((q) => (
-              <div key={q.id}>
-                <dt className="text-lg font-semibold">{q.question}</dt>
-                <dd className="mt-2 leading-relaxed text-site-muted">{q.answer}</dd>
-              </div>
+            {items.map((q, i) => (
+              <Item key={q.id} section={section} item={q} index={i} count={items.length}>
+                <dt className="text-lg font-semibold">{Q(q)}</dt>
+                <dd className="mt-2 leading-relaxed text-site-muted">{A(q, '', 'span')}</dd>
+              </Item>
             ))}
           </dl>
         ) : (
           <div className="divide-y divide-site-border border-y border-site-border">
-            {items.map((q, i) => (
-              <details key={q.id} className="group" open={i === 0}>
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-left text-lg font-medium [&::-webkit-details-marker]:hidden">
-                  {q.question}
-                  <LuPlus aria-hidden="true" className="h-5 w-5 shrink-0 text-site-muted transition-transform group-open:rotate-45" />
-                </summary>
-                <p className="-mt-1 pb-6 pr-10 leading-relaxed text-site-muted">{q.answer}</p>
-              </details>
-            ))}
+            {items.map((q, i) =>
+              editing ? (
+                <Item key={q.id} section={section} item={q} index={i} count={items.length} className="group">
+                  <div className="flex items-center justify-between gap-6 py-5 text-left text-lg font-medium">
+                    {Q(q, 'flex-1')}
+                    <LuPlus aria-hidden="true" className="h-5 w-5 shrink-0 rotate-45 text-site-muted" />
+                  </div>
+                  {A(q, '-mt-1 block pb-6 pr-10 leading-relaxed text-site-muted')}
+                </Item>
+              ) : (
+                <details key={q.id} className="group" open={i === 0}>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-left text-lg font-medium [&::-webkit-details-marker]:hidden">
+                    {q.question}
+                    <LuPlus aria-hidden="true" className="h-5 w-5 shrink-0 text-site-muted transition-transform group-open:rotate-45" />
+                  </summary>
+                  <p className="-mt-1 pb-6 pr-10 leading-relaxed text-site-muted">{q.answer}</p>
+                </details>
+              )
+            )}
           </div>
         )}
+        <AddItem section={section} label="Add a question" className={columns ? '' : 'md:col-start-2'} />
       </Container>
     </Section>
   );

@@ -405,7 +405,7 @@ export default function LandingPage() {
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
               <p className="eyebrow">Starting points</p>
-              <h2 className="mt-4 max-w-2xl font-display text-5xl leading-[1.02] text-ink md:text-[3.6rem]">Ten careers, each with a website and a résumé.</h2>
+              <h2 className="mt-4 max-w-2xl font-display text-5xl leading-[1.02] text-ink md:text-[3.6rem]">Seventeen careers, each with a website and a résumé.</h2>
             </div>
             <Link to="/templates" className="btn btn-md btn-secondary">See every template <LuArrowRight className="h-4 w-4" /></Link>
           </div>

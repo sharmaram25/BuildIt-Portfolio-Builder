@@ -15,8 +15,11 @@ import TopBar from '../editor/TopBar';
 import Canvas from '../editor/Canvas';
 import Inspector from '../editor/Inspector';
 import ExportDialog from '../editor/ExportDialog';
+import PreviewOverlay from '../editor/PreviewOverlay';
+import { printResume, printSite } from '../lib/print';
 import { AddPanel, LayersPanel, ThemePanel, SettingsPanel, ChecklistPanel } from '../editor/panels';
 import { analyse } from '../lib/health';
+import { getDef } from '../sections/registry';
 import { Modal, Spinner, Kbd, mod } from '../ui';
 import { cx } from '../lib/utils';
 
@@ -44,6 +47,7 @@ function ShortcutsDialog({ open, onClose }) {
     ['Find & replace', [mod, '⇧', 'F']],
     ['Delete selected section', ['Del']],
     ['Move section up / down', ['Alt', '↑ / ↓']],
+    ['Cycle the section’s layout', ['⇧', 'L']],
     ['Deselect', ['Esc']],
     ['Save now', [mod, 'S']],
     ['Add section', ['A']],
@@ -53,6 +57,7 @@ function ShortcutsDialog({ open, onClose }) {
     ['Version history', ['H']],
     ['Desktop / tablet / phone preview', ['1', '2', '3']],
     ['Switch website ↔ résumé', ['R']],
+    ['Full-screen preview', ['P']],
     ['Show shortcuts', ['?']],
     ['Replay the editor tour', ['Palette → “tour”']],
   ];
@@ -81,6 +86,7 @@ function Workspace({ initialMode }) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const tour = useTour();
   const [conflict, setConflict] = useState(false);
   const projects = useProjects();
@@ -188,11 +194,22 @@ function Workspace({ initialMode }) {
       e.preventDefault();
       const i = project.sections.findIndex((s) => s.id === selectedId);
       actions.move(selectedId, i + (e.key === 'ArrowUp' ? -1 : 1));
+    } else if (e.shiftKey && k === 'l' && selectedId && mode === 'site') {
+      // Cycle the selected section's layouts
+      e.preventDefault();
+      const s = project.sections.find((x) => x.id === selectedId);
+      const vs = getDef(s?.type)?.variants || [];
+      if (vs.length > 1) {
+        const next = vs[(vs.findIndex((v) => v.value === s.style.variant) + 1) % vs.length];
+        actions.style(selectedId, { variant: next.value });
+        toast.info(`Layout: ${next.label}`);
+      }
     } else if (e.key === 'Escape') {
       actions.select(null);
     } else if (!cmd && !e.altKey) {
       if (e.key === '?') setShortcutsOpen(true);
       else if (k === 'r') setMode(mode === 'resume' ? 'site' : 'resume');
+      else if (k === 'p') setPreviewOpen(true);
       else if (k === 'a') insert(null);
       else if (k === 'l') openPanel('layers');
       else if (k === 'h') openPanel('history');
@@ -214,6 +231,17 @@ function Workspace({ initialMode }) {
     };
   }, [frameDoc]);
 
+  const print = useCallback(
+    (what) => {
+      const run = what === 'site' ? printSite(project) : printResume(project, what === 'letter' ? 'letter' : 'resume');
+      return run.catch((e) => {
+        console.error(e);
+        toast.error('Couldn’t open the print dialog. Please try again.');
+      });
+    },
+    [project, toast]
+  );
+
   useEffect(() => {
     document.title = `${project.name} — BuildIt`;
   }, [project.name]);
@@ -230,7 +258,7 @@ function Workspace({ initialMode }) {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-paper">
-      <TopBar onPalette={() => setPaletteOpen(true)} mode={mode} setMode={setMode} device={device} setDevice={setDevice} onExport={() => setExportOpen(true)} onShortcuts={() => setShortcutsOpen(true)} />
+      <TopBar onPreview={() => setPreviewOpen(true)} onPalette={() => setPaletteOpen(true)} mode={mode} setMode={setMode} device={device} setDevice={setDevice} onExport={() => setExportOpen(true)} onShortcuts={() => setShortcutsOpen(true)} />
       <div className="flex min-h-0 flex-1">
         <nav data-tour="rail" aria-label="Editor tools" className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-ink/10 bg-white py-2.5">
           {RAIL.filter((r) => (!r.mode || r.mode === mode) && r.id !== 'history').map((r) => (
@@ -272,11 +300,12 @@ function Workspace({ initialMode }) {
         </div>
         <Inspector />
       </div>
-      <ExportDialog mode={mode} open={exportOpen} onClose={() => setExportOpen(false)} project={project} flush={actions.flush} onOpenChecklist={() => { setExportOpen(false); setPanel('checklist'); }} />
+      <PreviewOverlay open={previewOpen} onClose={() => setPreviewOpen(false)} project={project} mode={mode} flush={actions.flush} resumeDoc={resumeDoc} />
+      <ExportDialog onPrint={print} mode={mode} open={exportOpen} onClose={() => setExportOpen(false)} project={project} flush={actions.flush} onOpenChecklist={() => { setExportOpen(false); setPanel('checklist'); }} />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <Tour open={tour.open} onClose={tour.close} />
       <FindReplace open={findOpen} onClose={() => setFindOpen(false)} />
-      <CommandPalette onFind={() => setFindOpen(true)} onCopy={copySelected} onPaste={paste} open={paletteOpen} onClose={() => setPaletteOpen(false)} mode={mode} setMode={setMode} setPanel={setPanel} setDevice={setDevice} onExport={() => setExportOpen(true)} />
+      <CommandPalette onPreview={() => setPreviewOpen(true)} onPrint={print} onFind={() => setFindOpen(true)} onCopy={copySelected} onPaste={paste} open={paletteOpen} onClose={() => setPaletteOpen(false)} mode={mode} setMode={setMode} setPanel={setPanel} setDevice={setDevice} onExport={() => setExportOpen(true)} />
     </div>
   );
 }

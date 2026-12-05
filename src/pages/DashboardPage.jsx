@@ -15,6 +15,7 @@ import { exportFilename, buildHtml } from '../lib/exportHtml';
 import { storageEstimate } from '../lib/storage';
 import { analyse } from '../lib/health';
 import { relativeTime, download, bytes } from '../lib/utils';
+import { appLink } from '../lib/share';
 
 function RenameModal({ project, onClose, onSave }) {
   const [name, setName] = useState(project?.name || '');
@@ -79,8 +80,8 @@ function ProjectCard({ p, onRename, onDelete }) {
           items={[
             { label: 'Edit website', icon: LuGlobe, onClick: () => navigate(`/editor/${p.id}?mode=site`) },
             { label: 'Edit résumé', icon: LuFileText, onClick: () => navigate(`/editor/${p.id}?mode=resume`) },
-            { label: 'Preview website', icon: LuEye, onClick: () => window.open(`/preview/${p.id}`, '_blank', 'noopener') },
-            { label: 'View résumé', icon: LuEye, onClick: () => window.open(`/resume/${p.id}`, '_blank', 'noopener') },
+            { label: 'Preview website', icon: LuEye, onClick: () => window.open(appLink(`/preview/${p.id}`), '_blank', 'noopener') },
+            { label: 'View résumé', icon: LuEye, onClick: () => window.open(appLink(`/resume/${p.id}`), '_blank', 'noopener') },
             { label: 'Rename', icon: LuPencil, onClick: () => onRename(p) },
             { label: 'Duplicate', icon: LuCopy, onClick: async () => { await duplicate(p.id); toast.success('Duplicated'); } },
             { divider: true },

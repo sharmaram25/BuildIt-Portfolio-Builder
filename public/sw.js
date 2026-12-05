@@ -30,8 +30,11 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req)
-        .then((res) => {
-          if (res.ok) caches.open(CACHE).then((c) => c.put('/', res.clone()));
+        .then(async (res) => {
+          // Every page is the same single-page app. Only cache the real shell, and if a host
+          // without rewrite rules answers a deep link (/preview/…, /view) with 404, serve the shell.
+          if (res.ok && url.pathname === '/') caches.open(CACHE).then((c) => c.put('/', res.clone()));
+          if (res.status === 404) return (await caches.match('/', { ignoreVary: true })) || res;
           return res;
         })
         .catch(() => caches.match('/', { ignoreVary: true }))

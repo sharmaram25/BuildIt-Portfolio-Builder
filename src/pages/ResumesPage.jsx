@@ -14,7 +14,7 @@ import { cx } from '../lib/utils';
 const DESIGN_SOURCE = { classic: 'designer', modern: 'developer', compact: 'student', executive: 'consultant' };
 
 const POINTS = [
-  'Four designs, from ATS-safe Compact to a bold Executive header',
+  'Eight designs, from ATS-safe Compact to Timeline, Sidebar and Elegant',
   'A4 or US Letter, with live page breaks and one-click fit-to-page',
   'Separate versions for each application: own headline, summary and sections',
   'Paste a job posting to see which of its keywords you’re missing',

@@ -5,10 +5,10 @@ import { TEMPLATES } from '../src/sections/templates';
 import { SECTIONS, createSection, normalizeSection } from '../src/sections/registry';
 import { createProject, normalizeProject, importProject, exportProjectJSON, duplicateProject } from '../src/lib/projects';
 import { analyse } from '../src/lib/health';
-import { resumeToText, resumeToMarkdown, resumeTips, RESUME_TEMPLATES, draftLetter, letterToText } from '../src/lib/resume';
+import { resumeToText, resumeToMarkdown, resumeTips, RESUME_TEMPLATES, draftLetter, letterToText, setBullet, insertBullet, removeBullet, setProse, bulletsOf } from '../src/lib/resume';
 import { matchKeywords, extractKeywords } from '../src/lib/jobmatch';
 import { toJsonResume, fromJsonResume, isJsonResume } from '../src/lib/jsonresume';
-import { reviewWriting } from '../src/lib/writing';
+import { reviewWriting, fixPatch } from '../src/lib/writing';
 import { findMatches, replaceInProject } from '../src/lib/findreplace';
 import { parseVideo } from '../src/lib/media';
 import { detectPlatform } from '../src/sections/icons';
@@ -160,6 +160,43 @@ ok(findMatches(fr, 'tailspin', { matchCase: true }).total === 0, 'match case res
 const q = { ...dev, resume: { ...dev.resume, qr: true, website: 'https://maya.example.dev', template: 'classic' } };
 ok(renderToStaticMarkup(<ResumeDocument project={q} />).includes('QR code linking to https://maya.example.dev'), 'QR code on classic résumé');
 ok(!renderToStaticMarkup(<ResumeDocument project={{ ...q, resume: { ...q.resume, template: 'compact' } }} />).includes('QR code'), 'no QR on ATS design');
+
+// ---- canvas editing: every template renders with the editing API and a selected section
+const noop = () => {};
+for (const t of TEMPLATES) {
+  const p = createProject({ templateId: t.id });
+  for (const s of p.sections) {
+    const editor = { selectedId: s.id, data: noop, item: noop, itemOp: noop, select: noop, pickImage: noop };
+    const html = tryit(`edit ${t.id}/${s.type}`, () => renderToStaticMarkup(<SiteRenderer project={p} mode="edit" editor={editor} />));
+    if (html && (s.data.items || []).length && !['divider', 'spacer'].includes(s.type)) ok(html.includes('data-edit-item'), `${t.id}/${s.type} list items are editable on the canvas`);
+  }
+}
+const editHtml = renderToStaticMarkup(<SiteRenderer project={createProject({ templateId: 'designer' })} mode="edit" editor={{ selectedId: null, data: noop, item: noop, itemOp: noop, select: noop, pickImage: noop }} />);
+ok((editHtml.match(/role="textbox"/g) || []).length > 40, 'designer template has inline-editable text everywhere: ' + (editHtml.match(/role="textbox"/g) || []).length);
+const pubHtml = renderToStaticMarkup(<SiteRenderer project={createProject({ templateId: 'designer' })} mode="export" />);
+ok(!pubHtml.includes('contenteditable') && !pubHtml.includes('data-edit-item') && !pubHtml.includes('data-ph='), 'published HTML carries no editing markup');
+
+// ---- résumé canvas editing & bullet helpers
+const rEdit = renderToStaticMarkup(<ResumeDocument project={dev} editor={{ onText: noop, toggleItem: noop }} />);
+ok((rEdit.match(/role="textbox"/g) || []).length > 20, 'résumé text is editable on the canvas');
+ok(!renderToStaticMarkup(<ResumeDocument project={dev} />).includes('contenteditable'), 'printed résumé has no editing markup');
+const desc = 'Intro line\n- First\n- Second';
+ok(setBullet(desc, 1, 'Changed') === 'Intro line\n- First\n- Changed', 'setBullet');
+ok(insertBullet(desc, 0, 'New') === 'Intro line\n- First\n- New\n- Second', 'insertBullet');
+ok(removeBullet(desc, 0) === 'Intro line\n- Second', 'removeBullet');
+ok(setProse(desc, 'Other intro') === 'Other intro\n- First\n- Second', 'setProse');
+ok(insertBullet('', -1, 'Only') === '- Only', 'insertBullet into empty text');
+ok(bulletsOf('- a\n- \n- b').bullets.length === 2 && bulletsOf('- a\n- \n- b', { keepEmpty: true }).bullets.length === 3, 'empty bullets dropped from output, kept while editing');
+
+// ---- one-click review fixes
+const fx = createProject({ templateId: 'designer' });
+const fxExp = fx.sections.find((s) => s.type === 'experience');
+fxExp.data.items = [{ id: 'x1', role: 'Designer', company: 'Old Co', start: '2019', end: '2021', description: '- Design the checkout flow\n- I ran weekly user interviews' }];
+const fxIssues = reviewWriting(fx).issues.filter((i) => i.fix);
+const tense = fxIssues.find((i) => i.title.includes('tense'));
+ok(tense && fixPatch(fx, tense)?.description.includes('- Designed the checkout flow'), 'tense fix rewrites the line');
+const fp = fxIssues.find((i) => i.title.includes('First person'));
+ok(fp && fixPatch(fx, fp)?.description.includes('- Ran weekly user interviews'), 'first-person fix rewrites the line');
 
 console.log(fails ? `\n${fails} problem(s)` : '\nAll smoke checks passed.');
 process.exitCode = fails ? 1 : 0;

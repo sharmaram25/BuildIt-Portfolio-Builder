@@ -240,7 +240,7 @@ function LinesField({ value = [], onChange, placeholder }) {
 }
 
 /** Renders one schema field. */
-export function Field({ field, value, onChange, onPatch, data }) {
+export function Field({ field, value, onChange, onPatch, data, focus }) {
   const id = useId();
   const common = { id, placeholder: field.placeholder };
   let control;
@@ -283,7 +283,7 @@ export function Field({ field, value, onChange, onPatch, data }) {
       control = <LinesField value={value} onChange={onChange} placeholder={field.placeholder} />;
       break;
     case 'list':
-      return <ListField field={field} value={value || []} onChange={onChange} />;
+      return <ListField field={field} value={value || []} onChange={onChange} focus={focus} />;
     default: {
       const type = { url: 'url', email: 'email', tel: 'tel' }[field.type] || 'text';
       control = (
@@ -354,8 +354,15 @@ function ListItem({ field, item, index, total, onChange, onRemove, onDuplicate, 
   );
 }
 
-export function ListField({ field, value, onChange }) {
-  const [openId, setOpenId] = useState(value.length === 1 ? value[0]?.id : null);
+export function ListField({ field, value, onChange, focus }) {
+  const [openId, setOpenId] = useState(() => (focus && value.some((it) => it.id === focus.id) ? focus.id : value.length === 1 ? value[0]?.id : null));
+  const box = useRef(null);
+  // An entry clicked on the canvas opens here, scrolled into view
+  useEffect(() => {
+    if (!focus || !value.some((it) => it.id === focus.id)) return;
+    setOpenId(focus.id);
+    requestAnimationFrame(() => box.current?.querySelector(`[data-item-id="${focus.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
   // ids are guaranteed by the registry; fall back to a deterministic key just in case
   const items = value.map((it, i) => (it.id ? it : { ...it, id: `idx-${i}` }));
 
@@ -380,7 +387,7 @@ export function ListField({ field, value, onChange }) {
   };
 
   return (
-    <div>
+    <div ref={box}>
       <div className="mb-2 flex items-center justify-between">
         <span className="field-label !mb-0">{field.label} <span className="font-normal text-ink-500">({items.length})</span></span>
         <button type="button" onClick={add} className="btn btn-sm btn-ghost -mr-2 h-7 text-[12px]"><LuPlus className="h-3.5 w-3.5" /> Add</button>
@@ -392,7 +399,7 @@ export function ListField({ field, value, onChange }) {
               {items.map((item, i) => (
                 <Draggable key={item.id} draggableId={item.id} index={i}>
                   {(p, snap) => (
-                    <div ref={p.innerRef} {...p.draggableProps} className={cx(snap.isDragging && 'shadow-pop')}>
+                    <div ref={p.innerRef} {...p.draggableProps} data-item-id={item.id} className={cx(snap.isDragging && 'shadow-pop')}>
                       <ListItem
                         field={field}
                         item={item}

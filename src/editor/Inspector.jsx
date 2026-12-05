@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { LuClipboard, LuEllipsis, LuCopy, LuEyeOff, LuEye, LuTrash2, LuX, LuArrowUp, LuArrowDown, LuMousePointerClick } from 'react-icons/lu';
 import { useEditor } from '../store/editor';
 import { getDef, TONES, SPACING } from '../sections/registry';
@@ -27,7 +27,7 @@ function groupFields(fields) {
   return out;
 }
 
-function ContentTab({ section, actions }) {
+function ContentTab({ section, actions, focusItem }) {
   const def = getDef(section.type);
   const set = (key) => (value, coalesceKey) => actions.data(section.id, { [key]: value }, coalesceKey || key);
   if (!def.fields.length) return <p className="text-[13px] text-ink-600">This block has no content. Use the Layout tab to change how it looks.</p>;
@@ -42,7 +42,7 @@ function ContentTab({ section, actions }) {
             ))}
           </fieldset>
         ) : (
-          <Field key={f.key} data={section.data} field={f} value={section.data[f.key]} onChange={set(f.key)} onPatch={(patch) => actions.data(section.id, patch, f.key)} />
+          <Field key={f.key} data={section.data} field={f} value={section.data[f.key]} onChange={set(f.key)} onPatch={(patch) => actions.data(section.id, patch, f.key)} focus={focusItem} />
         )
       )}
     </div>
@@ -143,9 +143,12 @@ function LayoutTab({ section, actions, project }) {
 }
 
 export default function Inspector({ onClose }) {
-  const { project, selected, actions } = useEditor();
+  const { project, selected, actions, focusItem } = useEditor();
   const toast = useToast();
   const [tab, setTab] = useState('content');
+  useEffect(() => {
+    if (focusItem) setTab('content');
+  }, [focusItem]);
 
   if (!selected) {
     return (
@@ -202,7 +205,7 @@ export default function Inspector({ onClose }) {
         <Segmented className="mt-3" value={tab} onChange={setTab} label="Inspector tab" options={[{ value: 'content', label: 'Content' }, { value: 'layout', label: 'Layout & style' }]} />
       </div>
       <div className="thin-scroll flex-1 overflow-y-auto px-4 py-5">
-        {tab === 'content' ? <ContentTab key={selected.id} section={selected} actions={actions} /> : <LayoutTab section={selected} actions={actions} project={project} />}
+        {tab === 'content' ? <ContentTab key={selected.id} section={selected} actions={actions} focusItem={focusItem} /> : <LayoutTab section={selected} actions={actions} project={project} />}
         {!selected.touched && (
           <div className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-3 text-[12.5px] leading-relaxed text-amber-950">
             This section still has sample content from the template.

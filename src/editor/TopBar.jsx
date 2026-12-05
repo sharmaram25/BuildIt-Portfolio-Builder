@@ -50,8 +50,8 @@ function NameInput() {
   );
 }
 
-export default function TopBar({ mode, setMode, device, setDevice, onExport, onShortcuts, onPalette }) {
-  const { project, actions, canUndo, canRedo } = useEditor();
+export default function TopBar({ mode, setMode, device, setDevice, onExport, onShortcuts, onPalette, onPreview }) {
+  const { actions, canUndo, canRedo } = useEditor();
   return (
     <header className="relative z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-ink/10 bg-white px-3">
       <div className="flex min-w-0 items-center gap-1.5">
@@ -98,16 +98,9 @@ export default function TopBar({ mode, setMode, device, setDevice, onExport, onS
         <button className="icon-btn" onClick={actions.redo} disabled={!canRedo} title={`Redo (${mod}+Shift+Z)`} aria-label="Redo"><LuRedo2 className="h-4 w-4" /></button>
         <button className="icon-btn hidden sm:inline-flex" onClick={onShortcuts} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><LuKeyboard className="h-4 w-4" /></button>
         <span className="mx-1.5 h-5 w-px bg-ink/10" aria-hidden="true" />
-        <a
-          href={mode === 'resume' ? `/resume/${project.id}` : `/preview/${project.id}`}
-          target="_blank"
-          rel="noopener"
-          onClick={() => actions.flush()}
-          className={cx('btn btn-sm btn-ghost h-9')}
-          title="Open a full preview in a new tab"
-        >
+        <button onClick={onPreview} className={cx('btn btn-sm btn-ghost h-9')} title="Full-screen preview (P)">
           <LuEye className="h-4 w-4" /> <span className="hidden sm:inline">Preview</span>
-        </a>
+        </button>
         <button data-tour="publish" onClick={onExport} className="btn btn-sm btn-accent h-9 px-4">{mode === 'resume' ? 'Export' : 'Publish'}</button>
       </div>
     </header>

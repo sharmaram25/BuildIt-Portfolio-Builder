@@ -34,7 +34,9 @@ function tx(mode, fn, storeName = STORE) {
         const t = db.transaction(storeName, mode);
         const store = t.objectStore(storeName);
         const result = fn(store);
-        t.oncomplete = () => resolve(result?.result ?? result);
+        // A request's own result may legitimately be undefined (get() of a missing key) — never
+        // fall back to the request object itself, or a missing project looks like an empty one.
+        t.oncomplete = () => resolve(typeof IDBRequest !== 'undefined' && result instanceof IDBRequest ? result.result : result);
         t.onerror = () => reject(t.error);
         t.onabort = () => reject(t.error || new Error('Transaction aborted'));
       })

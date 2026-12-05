@@ -22,7 +22,7 @@ function score(text, q) {
   return 10;
 }
 
-export default function CommandPalette({ open, onClose, mode, setMode, setPanel, setDevice, onExport, onFind, onCopy, onPaste }) {
+export default function CommandPalette({ open, onClose, mode, setMode, setPanel, setDevice, onExport, onFind, onCopy, onPaste, onPreview, onPrint }) {
   const { project, actions } = useEditor();
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
@@ -56,15 +56,17 @@ export default function CommandPalette({ open, onClose, mode, setMode, setPanel,
     add('Preview', 'Preview on desktop', () => { setMode('site'); setDevice('desktop'); }, '1');
     add('Preview', 'Preview on tablet', () => { setMode('site'); setDevice('tablet'); }, '2');
     add('Preview', 'Preview on phone', () => { setMode('site'); setDevice('mobile'); }, '3');
-    add('Preview', 'Open full preview in new tab', () => window.open(`/preview/${project.id}`, '_blank', 'noopener'));
+    add('Preview', 'Open full-screen preview', onPreview, 'P');
+    add('Preview', 'Save website as PDF', () => onPrint('site'));
     add('Theme', project.theme.mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode', () => actions.theme({ mode: project.theme.mode === 'dark' ? 'light' : 'dark' }));
     add('Theme', project.theme.neutral === 'warm' ? 'Use cool neutrals' : 'Use warm neutrals', () => actions.theme({ neutral: project.theme.neutral === 'warm' ? 'cool' : 'warm' }));
     Object.entries(ACCENTS).forEach(([id, a]) => add('Theme', `Accent colour: ${a.label}`, () => actions.theme({ accent: id })));
     Object.entries(FONT_PAIRS).forEach(([id, f]) => add('Theme', `Typography: ${f.label}`, () => actions.theme({ fonts: id }), f.note));
     Object.entries(RESUME_TEMPLATES).forEach(([id, t]) => add('Résumé', `Résumé design: ${t.label}`, () => { setMode('resume'); actions.resume({ template: id }); }));
-    add('Résumé', 'Download résumé PDF', async () => { await actions.flush(); window.open(`/resume/${project.id}?print=1`, '_blank', 'noopener'); });
+    add('Résumé', 'Download résumé PDF', () => onPrint('resume'));
+    add('Résumé', 'Download cover letter PDF', () => onPrint('letter'));
     return c;
-  }, [project, mode, actions, setMode, setPanel, setDevice, onExport, onFind, onCopy, onPaste]);
+  }, [project, mode, actions, setMode, setPanel, setDevice, onExport, onFind, onCopy, onPaste, onPreview, onPrint]);
 
   const query = q.trim().toLowerCase();
   const results = useMemo(() => {

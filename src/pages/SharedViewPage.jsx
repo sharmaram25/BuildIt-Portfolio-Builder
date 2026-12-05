@@ -17,14 +17,23 @@ export default function SharedViewPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const payload = window.location.hash.slice(1);
-    decodeProject(payload)
-      .then((raw) => {
-        const project = normalizeProject(raw);
-        setState({ status: 'ok', project });
-        document.title = project.settings?.seo?.title || siteName(project);
-      })
-      .catch((e) => setState({ status: 'error', message: e.message }));
+    const load = () => {
+      const payload = window.location.hash.slice(1);
+      decodeProject(payload)
+        .then((raw) => {
+          const project = normalizeProject(raw);
+          setState({ status: 'ok', project });
+          document.title = project.settings?.seo?.title || siteName(project);
+          window.scrollTo(0, 0);
+        })
+        .catch((e) => setState({ status: 'error', message: e.message }));
+    };
+    load();
+    // Pasting a different share link into the same tab only changes the fragment
+    // (in-page anchors such as #contact also change it, so only react to real payloads)
+    const onHash = () => /^[zj][\w-]{40,}$/.test(window.location.hash.slice(1)) && load();
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   const project = state.project;

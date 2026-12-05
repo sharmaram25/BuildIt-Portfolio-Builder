@@ -1,6 +1,8 @@
 import { createContext, useContext, Fragment, useState, useEffect } from 'react';
 import { toneStyle } from '../lib/theme';
+import { LuArrowUp, LuArrowDown, LuArrowLeft, LuArrowRight, LuCopy, LuTrash2, LuPlus } from 'react-icons/lu';
 import { cx, href, isExternal, initials, paragraphs } from '../lib/utils';
+import InlineText from '../ui/InlineText';
 
 /** mode: 'edit' (inside builder canvas) | 'preview' | 'export' */
 export const SiteContext = createContext({ mode: 'preview', tokens: null, project: null });
@@ -38,87 +40,153 @@ export function Section({ section, children, className, flush = false, as: Tag =
 }
 
 /**
- * Text that can be edited in place on the builder canvas (click and type).
- * Everywhere else it renders as ordinary text.
+ * Text that can be edited in place on the builder canvas (click and type). Everywhere else it is
+ * ordinary text. Pass `item` (plus `list`, default "items") to edit a field of a list item.
+ * Empty fields disappear on the published site; on the canvas they show as a faint placeholder
+ * while their section is selected, so they can be filled in without the panel.
  */
-export function Editable({ section, field, as: Tag = 'span', className, multiline = false, children, placeholder }) {
+export function Editable({ section, field, item, list = 'items', as: Tag = 'span', className, multiline = false, children, placeholder, required = false }) {
   const { mode, edit } = useSite();
-  const value = children ?? section?.data?.[field] ?? '';
-  if (mode !== 'edit' || !edit || !section) return <Tag className={className}>{value}</Tag>;
+  const fromData = item ? item[field] : section?.data?.[field];
+  const value = (fromData ?? children ?? '') + '';
+  const editing = mode === 'edit' && edit && section && field;
+  if (!editing) {
+    if (!value.trim()) return null;
+    return <Tag className={cx(className, multiline && 'whitespace-pre-line')}>{value}</Tag>;
+  }
+  if (!value && !required && edit.selectedId !== section.id) return null;
+  return (
+    <InlineText
+      as={Tag}
+      className={className}
+      multiline={multiline}
+      value={value}
+      placeholder={placeholder || 'Type here'}
+      label={field}
+      onChange={(v) => (item ? edit.item(section.id, list, item.id, { [field]: v }, field) : edit.data(section.id, { [field]: v }, field))}
+    />
+  );
+}
+
+const ItemTool = ({ label, onClick, children, disabled, danger }) => (
+  <button
+    type="button"
+    title={label}
+    aria-label={label}
+    disabled={disabled}
+    onMouseDown={(e) => e.preventDefault()}
+    onClick={(e) => {
+      e.stopPropagation();
+      onClick();
+    }}
+    className={cx('flex h-6 w-6 items-center justify-center rounded text-white/85 hover:bg-white/15 hover:text-white disabled:opacity-30', danger && 'hover:!bg-red-500/90')}
+  >
+    {children}
+  </button>
+);
+
+/**
+ * One entry of a list (a project, a job, a quote…). On the canvas it can be selected to open it in
+ * the panel, and reordered, duplicated or removed in place.
+ */
+export function Item({ section, item, index, count, list = 'items', as: Tag = 'div', className, children, horizontal = false, ...rest }) {
+  const { mode, edit } = useSite();
+  if (mode !== 'edit' || !edit || !section || !item) return <Tag className={className} {...rest}>{children}</Tag>;
+  const selected = edit.selectedId === section.id;
+  const op = (name, by) => edit.itemOp(section.id, list, name, item.id, by);
   return (
     <Tag
-      className={cx(className, 'buildit-editable')}
-      contentEditable="plaintext-only"
-      suppressContentEditableWarning
-      spellCheck
-      data-ph={placeholder || 'Type here'}
-      role="textbox"
-      aria-label={field}
-      aria-multiline={multiline || undefined}
-      onFocus={(e) => {
-        e.currentTarget.dataset.orig = e.currentTarget.textContent;
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          e.currentTarget.textContent = e.currentTarget.dataset.orig || '';
-          e.currentTarget.blur();
-        } else if (e.key === 'Enter' && !multiline) {
-          e.preventDefault();
-          e.currentTarget.blur();
-        }
+      {...rest}
+      data-edit-item={item.id}
+      className={cx(className, 'group/item relative', selected && 'buildit-item')}
+      onClick={(e) => {
         e.stopPropagation();
-      }}
-      onBlur={(e) => {
-        const next = e.currentTarget.textContent.replace(/\u00a0/g, ' ').trimEnd();
-        if (next !== (e.currentTarget.dataset.orig || '')) edit(section.id, { [field]: next });
-      }}
-      onPaste={(e) => {
-        // Plain text only, whatever the browser supports
-        e.preventDefault();
-        const text = e.clipboardData.getData('text/plain');
-        e.currentTarget.ownerDocument.execCommand('insertText', false, multiline ? text : text.replace(/\s*\n\s*/g, ' '));
+        edit.select(section.id, item.id);
       }}
     >
-      {value}
+      {children}
+      {selected && (
+        <span contentEditable={false} className="buildit-item-tools absolute right-1 top-1 z-30 flex items-center gap-0.5 rounded-md bg-[#16140f]/95 p-0.5 font-sans opacity-0 shadow-lg transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100">
+          <ItemTool label={horizontal ? 'Move left' : 'Move up'} disabled={index === 0} onClick={() => op('move', -1)}>{horizontal ? <LuArrowLeft className="h-3.5 w-3.5" /> : <LuArrowUp className="h-3.5 w-3.5" />}</ItemTool>
+          <ItemTool label={horizontal ? 'Move right' : 'Move down'} disabled={index >= count - 1} onClick={() => op('move', 1)}>{horizontal ? <LuArrowRight className="h-3.5 w-3.5" /> : <LuArrowDown className="h-3.5 w-3.5" />}</ItemTool>
+          <ItemTool label="Duplicate" onClick={() => op('duplicate')}><LuCopy className="h-3.5 w-3.5" /></ItemTool>
+          <ItemTool label="Remove" danger onClick={() => op('remove')}><LuTrash2 className="h-3.5 w-3.5" /></ItemTool>
+        </span>
+      )}
     </Tag>
   );
+}
+
+/** “+ Add …” button shown under a list while its section is selected on the canvas. */
+export function AddItem({ section, list = 'items', label = 'Add item', className }) {
+  const { mode, edit } = useSite();
+  if (mode !== 'edit' || !edit || edit.selectedId !== section.id) return null;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        edit.itemOp(section.id, list, 'add');
+      }}
+      className={cx('mt-6 flex w-full items-center justify-center gap-1.5 rounded-site border border-dashed border-site-border py-3 font-sans text-[13px] font-medium text-site-muted transition-colors hover:border-site-accent-text hover:text-site-accent-text', className)}
+    >
+      <LuPlus aria-hidden="true" className="h-4 w-4" /> {label}
+    </button>
+  );
+}
+
+/** Attributes that make an image replaceable by clicking it on the canvas. */
+export function useImageBind(bind) {
+  const { mode, edit } = useSite();
+  if (mode !== 'edit' || !edit || !bind?.section) return {};
+  const { section, item, field = 'image', list = 'items' } = bind;
+  const pick = (e) => {
+    if (edit.selectedId !== section.id && e.type === 'click') return; // first click selects the section
+    e.stopPropagation();
+    edit.select(section.id, item?.id);
+    edit.pickImage({ id: section.id, list, itemId: item?.id, field });
+  };
+  return { 'data-edit-img': '', title: 'Click to replace this image', onClick: pick, onDoubleClick: pick };
 }
 
 export function Container({ children, className, narrow }) {
   return <div className={cx('mx-auto w-full px-6 md:px-10', narrow ? 'max-w-3xl' : 'max-w-site', className)}>{children}</div>;
 }
 
-export function Eyebrow({ children, className, section, field = 'eyebrow' }) {
-  if (!children) return null;
+export function Eyebrow({ children, className, section, field = 'eyebrow', placeholder = 'Small label above the heading' }) {
   const cls = cx('mb-4 block text-[13px] font-semibold uppercase tracking-[0.12em] text-site-accent-text', className);
-  return section ? <Editable section={section} field={field} as="p" className={cls}>{children}</Editable> : <p className={cls}>{children}</p>;
+  if (section) return <Editable section={section} field={field} as="p" className={cls} placeholder={placeholder}>{children}</Editable>;
+  return children ? <p className={cls}>{children}</p> : null;
 }
 
 export function Header({ data, section, align = 'left', className, size = 'md' }) {
+  const { mode, edit } = useSite();
   const { eyebrow, title, subtitle } = data;
-  if (!eyebrow && !title && !subtitle) return null;
+  const selected = mode === 'edit' && edit && section && edit.selectedId === section.id;
+  if (!eyebrow && !title && !subtitle && !selected) return null;
   return (
     <header className={cx('mb-10 md:mb-14', align === 'center' && 'mx-auto max-w-2xl text-center', align === 'left' && 'max-w-2xl', className)}>
       <Eyebrow section={section}>{eyebrow}</Eyebrow>
-      {title && (
-        <Editable section={section} field="title" as="h2" className={cx('site-heading block leading-[1.08]', size === 'lg' ? 'text-4xl md:text-6xl' : 'text-[2rem] md:text-[2.75rem]')}>{title}</Editable>
-      )}
-      {subtitle && <Editable section={section} field="subtitle" as="p" multiline className="mt-4 block text-[17px] leading-relaxed text-site-muted md:text-lg">{subtitle}</Editable>}
+      <Editable section={section} field="title" as="h2" placeholder="Heading" className={cx('site-heading block leading-[1.08]', size === 'lg' ? 'text-4xl md:text-6xl' : 'text-[2rem] md:text-[2.75rem]')}>{title}</Editable>
+      <Editable section={section} field="subtitle" as="p" multiline placeholder="Add an intro sentence (optional)" className="mt-4 block text-[17px] leading-relaxed text-site-muted md:text-lg">{subtitle}</Editable>
     </header>
   );
 }
 
-export function Btn({ label, to, kind = 'primary', className }) {
+/** A call-to-action link. Pass section + field (and item) to make its label editable on the canvas. */
+export function Btn({ label, to, kind = 'primary', className, section, field, item, list }) {
+  const { mode, edit } = useSite();
   if (!label) return null;
   const url = href(to) || '#';
   const ext = isExternal(url);
+  const editing = mode === 'edit' && edit && section && field;
   return (
     <a
       href={url}
       className={cx('site-btn', kind === 'primary' ? 'site-btn-primary' : 'site-btn-secondary', className)}
       {...(ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     >
-      {label}
+      {editing ? <Editable section={section} field={field} item={item} list={list} placeholder="Button text">{label}</Editable> : label}
       {ext && <span aria-hidden="true">↗</span>}
     </a>
   );
@@ -135,28 +203,26 @@ export function ExtLink({ to, children, className }) {
   );
 }
 
-/** Image with graceful fallbacks. In the editor, an empty slot is clearly marked. */
-export function Img({ src, alt = '', className, label = 'Image', fallback, pos }) {
+/**
+ * Image with graceful fallbacks. In the editor, an empty slot is clearly marked, and with `bind`
+ * ({ section, item?, field? }) the image can be replaced by clicking it.
+ */
+export function Img({ src, alt = '', className, label = 'Image', fallback, pos, bind }) {
   const { mode } = useSite();
+  const pick = useImageBind(bind);
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
-  if (src && failed && mode === 'edit') {
-    return (
-      <div className={cx('flex items-center justify-center border border-dashed border-site-border bg-site-card text-[13px] text-site-muted', className)}>
-        <span className="px-3 text-center">This image couldn’t be loaded — check the link or upload it instead</span>
-      </div>
-    );
-  }
-  if (src && !failed) return <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} className={cx('object-cover', className)} style={pos ? { objectPosition: pos } : undefined} />;
+  const slot = (text) => (
+    <div {...pick} className={cx('flex items-center justify-center border border-dashed border-site-border bg-site-card text-[13px] text-site-muted', className)}>
+      <span className="px-3 text-center">{text}</span>
+    </div>
+  );
+  if (src && failed && mode === 'edit') return slot('This image couldn’t be loaded — click to upload it instead');
+  if (src && !failed) return <img {...pick} src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} className={cx('object-cover', className)} style={pos ? { objectPosition: pos } : undefined} />;
   if (src && failed) return fallback || <div aria-hidden="true" className={cx('bg-site-card', className)} />;
-  if (fallback) return fallback;
-  if (mode === 'edit') {
-    return (
-      <div className={cx('flex items-center justify-center border border-dashed border-site-border bg-site-card text-[13px] text-site-muted', className)}>
-        <span className="px-3 text-center">{label} — add one in the panel</span>
-      </div>
-    );
-  }
+  if (mode === 'edit' && bind?.section && !fallback) return slot(`${label} — click to add one`);
+  if (fallback) return pick.onClick ? <div {...pick} className="contents">{fallback}</div> : fallback;
+  if (mode === 'edit') return slot(`${label} — add one in the panel`);
   return <div aria-hidden="true" className={cx('bg-site-card', className)} />;
 }
 
@@ -172,15 +238,25 @@ export function Cover({ title = '', className }) {
   );
 }
 
-export function Avatar({ src, name, className = 'h-12 w-12', alt = '', pos }) {
+export function Avatar({ src, name, className = 'h-12 w-12', alt = '', pos, bind }) {
+  const pick = useImageBind(bind);
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
-  if (src && !failed) return <img src={src} alt={alt} onError={() => setFailed(true)} className={cx('rounded-full object-cover', className)} style={pos ? { objectPosition: pos } : undefined} loading="lazy" />;
+  if (src && !failed) return <img {...pick} src={src} alt={alt} onError={() => setFailed(true)} className={cx('rounded-full object-cover', className)} style={pos ? { objectPosition: pos } : undefined} loading="lazy" />;
   return (
-    <span aria-hidden="true" className={cx('inline-flex shrink-0 items-center justify-center rounded-full bg-site-accent/10 font-semibold text-site-accent-text', className)}>
+    <span {...pick} aria-hidden={pick.onClick ? undefined : 'true'} className={cx('inline-flex shrink-0 items-center justify-center rounded-full bg-site-accent/10 font-semibold text-site-accent-text', className)}>
       {initials(name)}
     </span>
   );
+}
+
+/**
+ * Long text that supports light markdown. On the canvas, selecting the section turns it into
+ * plain editable text (markdown visible), so it can be rewritten in place.
+ */
+function useRawEditing(section) {
+  const { mode, edit } = useSite();
+  return mode === 'edit' && edit && section && edit.selectedId === section.id;
 }
 
 // ---------- safe inline markdown: **bold**, *italic*, [text](url) ----------
@@ -204,7 +280,11 @@ export function Inline({ text = '' }) {
   });
 }
 
-export function Prose({ text, className }) {
+export function Prose({ text, className, section, field, item, list, placeholder = 'Write something…' }) {
+  const raw = useRawEditing(section);
+  if (raw && field) {
+    return <Editable section={section} field={field} item={item} list={list} as="div" multiline required placeholder={placeholder} className={cx('site-prose block', className)}>{text}</Editable>;
+  }
   const paras = paragraphs(text);
   if (!paras.length) return null;
   return (
@@ -224,22 +304,26 @@ export function Prose({ text, className }) {
 }
 
 /** Text where lines starting with "- " become a bullet list. */
-export function Bullets({ text = '', className }) {
+export function Bullets({ text = '', className, section, field, item, list, placeholder = 'Start lines with “- ” for bullet points' }) {
+  const raw = useRawEditing(section);
+  if (raw && field) {
+    return <Editable section={section} field={field} item={item} list={list} as="div" multiline required placeholder={placeholder} className={cx('block', className)}>{text}</Editable>;
+  }
   const lines = String(text).split('\n');
   const out = [];
-  let list = null;
+  let run = null;
   lines.forEach((raw, i) => {
     const line = raw.trim();
     if (/^[-•*]\s+/.test(line)) {
-      if (!list) {
-        list = [];
-        out.push({ list });
+      if (!run) {
+        run = [];
+        out.push({ list: run });
       }
-      list.push(line.replace(/^[-•*]\s+/, ''));
+      run.push(line.replace(/^[-•*]\s+/, ''));
     } else if (line) {
-      list = null;
+      run = null;
       out.push({ p: line, i });
-    } else list = null;
+    } else run = null;
   });
   if (!out.length) return null;
   return (

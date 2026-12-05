@@ -135,3 +135,29 @@
 .buildit-editable:hover { box-shadow: 0 0 0 1px rgb(var(--s-accent-text) / 0.4); }
 .buildit-editable:focus { box-shadow: 0 0 0 2px rgb(var(--s-accent-text) / 0.7); background-color: rgb(var(--s-accent-text) / 0.06); }
 .buildit-editable:empty::before { content: attr(data-ph); opacity: 0.45; }
+.buildit-editable:empty { display: inline-block; min-width: 2ch; }
+.buildit-editable.block:empty, div.buildit-editable:empty, p.buildit-editable:empty, h1.buildit-editable:empty, h2.buildit-editable:empty, h3.buildit-editable:empty { display: block; }
+
+/* List entries in the selected section: show what can be grabbed */
+.buildit-item { border-radius: 4px; transition: box-shadow 0.15s ease; }
+.buildit-item:hover { box-shadow: 0 0 0 1px rgb(194 65 12 / 0.45), 0 0 0 5px rgb(194 65 12 / 0.06); }
+
+/* Images that can be replaced by clicking */
+[data-edit-img] { cursor: pointer; transition: filter 0.15s ease, outline-color 0.15s ease; outline: 2px solid transparent; outline-offset: -2px; }
+[data-edit-img]:hover { filter: brightness(0.92); outline-color: rgb(194 65 12 / 0.7); }
+
+/* Résumé canvas: empty optional fields appear only on the entry you're working on, so the page
+   (and its page-count estimate) matches the printed result. */
+.resume-paper .resume-entry .resume-editable:empty:not(:focus) { display: none; }
+.resume-paper .group\/entry:hover .resume-entry .resume-editable:empty,
+.resume-paper .group\/entry:focus-within .resume-entry .resume-editable:empty { display: inline-block; }
+.resume-paper .resume-entry li:has(> .resume-editable:empty:not(:focus)) { display: none; }
+.resume-paper .group\/entry:hover .resume-entry li:has(> .resume-editable:empty),
+.resume-paper .group\/entry:focus-within .resume-entry li { display: list-item; }
+.resume-editable:focus { background-color: rgb(194 65 12 / 0.06); box-shadow: 0 0 0 2px rgb(194 65 12 / 0.5); }
+.resume-editable:hover { box-shadow: 0 0 0 1px rgb(194 65 12 / 0.35); }
+
+/* Tactile pop-in for floating editor controls */
+@keyframes buildit-pop { from { opacity: 0; transform: translateY(-4px) scale(0.96); } to { opacity: 1; transform: none; } }
+.buildit-pop { animation: buildit-pop 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: top right; }
+@media (prefers-reduced-motion: reduce) { .buildit-pop { animation: none; } }

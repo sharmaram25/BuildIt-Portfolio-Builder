@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
-import { createSection } from '../sections/registry';
+import { createSection, getDef } from '../sections/registry';
 import { uid, clone } from '../lib/utils';
 import { useToast } from './toast';
 
 const HISTORY_LIMIT = 100;
 const COALESCE_MS = 1200;
 
-const initial = { project: null, past: [], future: [], selectedId: null, lastKey: null, lastAt: 0, rev: 0 };
+const initial = { project: null, past: [], future: [], selectedId: null, focusItem: null, lastKey: null, lastAt: 0, rev: 0 };
 
 /** Apply a project change, recording history. Rapid edits to the same field merge into one undo step. */
 function commit(state, project, key) {
@@ -31,7 +31,7 @@ function reducer(state, a) {
     case 'load':
       return { ...initial, project: a.project };
     case 'select':
-      return { ...state, selectedId: a.id, lastKey: null };
+      return { ...state, selectedId: a.id, focusItem: a.itemId ? { id: a.itemId, n: (state.focusItem?.n || 0) + 1 } : null, lastKey: null };
     case 'rename':
       return commit(state, { ...p, name: a.name }, 'rename');
     case 'theme':
@@ -71,6 +71,40 @@ function reducer(state, a) {
     }
     case 'data':
       return commit(state, mapSection(p, a.id, (s) => ({ ...s, touched: true, data: { ...s.data, ...a.patch } })), a.key ? `data:${a.id}:${a.key}` : null);
+    case 'item':
+      // Patch one list item, always against the latest state (safe for rapid typing)
+      return commit(
+        state,
+        mapSection(p, a.id, (s) => ({ ...s, touched: true, data: { ...s.data, [a.list]: (s.data[a.list] || []).map((it) => (it.id === a.itemId ? { ...it, ...a.patch } : it)) } })),
+        a.key ? `item:${a.id}:${a.itemId}:${a.key}` : null
+      );
+    case 'itemOp': {
+      const sec = p.sections.find((s) => s.id === a.id);
+      if (!sec) return state;
+      const items = [...(sec.data[a.list] || [])];
+      const i = items.findIndex((it) => it.id === a.itemId);
+      let focus = null;
+      if (a.op === 'add') {
+        const f = getDef(sec.type)?.fields.find((x) => x.key === a.list);
+        const item = { ...(f?.newItem ? f.newItem() : {}), id: uid() };
+        items.splice(i >= 0 ? i + 1 : items.length, 0, item);
+        focus = item.id;
+      } else if (i < 0) return state;
+      else if (a.op === 'remove') items.splice(i, 1);
+      else if (a.op === 'duplicate') {
+        const copy = { ...clone(items[i]), id: uid() };
+        items.splice(i + 1, 0, copy);
+        focus = copy.id;
+      } else if (a.op === 'move') {
+        const to = i + a.by;
+        if (to < 0 || to >= items.length) return state;
+        const [m] = items.splice(i, 1);
+        items.splice(to, 0, m);
+        focus = m.id;
+      }
+      const next = commit(state, mapSection(p, a.id, (s) => ({ ...s, touched: true, data: { ...s.data, [a.list]: items } })));
+      return { ...next, selectedId: a.id, focusItem: focus ? { id: focus, n: (state.focusItem?.n || 0) + 1 } : state.focusItem };
+    }
     case 'style':
       return commit(state, mapSection(p, a.id, (s) => ({ ...s, style: { ...s.style, ...a.patch } })), a.key ? `style:${a.id}:${a.key}` : null);
     case 'toggleHidden':
@@ -178,7 +212,7 @@ export function EditorProvider({ project, onSave, children }) {
 
   const actions = useMemo(
     () => ({
-      select: (id) => dispatch({ type: 'select', id }),
+      select: (id, itemId) => dispatch({ type: 'select', id, itemId }),
       rename: (name) => dispatch({ type: 'rename', name }),
       theme: (patch, key) => dispatch({ type: 'theme', patch, key }),
       settings: (patch, key) => dispatch({ type: 'settings', patch, key }),
@@ -189,6 +223,8 @@ export function EditorProvider({ project, onSave, children }) {
       add: (sectionType, index, data, style) => dispatch({ type: 'add', sectionType, index, data, style }),
       insert: (section, index) => dispatch({ type: 'add', section, index }),
       data: (id, patch, key) => dispatch({ type: 'data', id, patch, key }),
+      item: (id, list, itemId, patch, key) => dispatch({ type: 'item', id, list, itemId, patch, key }),
+      itemOp: (id, list, op, itemId, by) => dispatch({ type: 'itemOp', id, list, op, itemId, by }),
       style: (id, patch, key) => dispatch({ type: 'style', id, patch, key }),
       toggleHidden: (id) => dispatch({ type: 'toggleHidden', id }),
       markDone: (id) => dispatch({ type: 'markDone', id }),

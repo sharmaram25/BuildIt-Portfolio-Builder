@@ -131,6 +131,7 @@ function Footer({ project, tokens }) {
  * Renders a full portfolio site.
  * mode: 'edit' | 'preview' | 'export'
  * wrapSection: optional (section, node, index) => node — used by the editor canvas
+ * editor: canvas editing API ({ data, item, itemOp, select, selectedId, pickImage }) in edit mode
  */
 /** Keeps one faulty section from taking down the whole page. */
 class SectionBoundary extends Component {
@@ -177,10 +178,10 @@ function useReveal(rootRef, enabled) {
   });
 }
 
-export default function SiteRenderer({ project, mode = 'preview', wrapSection, className = '', onEdit, motion = true }) {
+export default function SiteRenderer({ project, mode = 'preview', wrapSection, className = '', editor, motion = true }) {
   const tokens = useMemo(() => buildTokens(project.theme), [project.theme]);
   const style = useMemo(() => rootStyle(project.theme), [project.theme]);
-  const ctx = useMemo(() => ({ mode, tokens, project, edit: onEdit }), [mode, tokens, project, onEdit]);
+  const ctx = useMemo(() => ({ mode, tokens, project, edit: mode === 'edit' ? editor : null }), [mode, tokens, project, editor]);
   const sections = mode === 'edit' ? project.sections : project.sections.filter((s) => !s.hidden);
   const rootRef = useRef(null);
   const motionLevel = project.theme?.motion || 'subtle';

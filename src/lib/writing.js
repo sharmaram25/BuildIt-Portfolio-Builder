@@ -16,6 +16,7 @@ const past = (w) => {
   return p[0].toUpperCase() + p.slice(1);
 };
 const firstWord = (s) => (s.match(/^[A-Za-z][\w-]*/) || [''])[0];
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const clip = (s, n = 70) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const dateShape = (d = '') => {
   const v = String(d).trim();
@@ -27,10 +28,20 @@ const dateShape = (d = '') => {
   return 'other';
 };
 
+/** Apply an issue's suggested fix to the project's source text. Returns the patch, or null. */
+export function fixPatch(project, issue) {
+  const sec = project.sections.find((s) => s.id === issue.sectionId);
+  const item = sec?.data.items?.find((x) => x.id === issue.itemId);
+  if (!item || !issue.fix || !issue.quote) return null;
+  const desc = String(item.description || '');
+  if (!desc.includes(issue.quote)) return null;
+  return { sectionId: sec.id, itemId: item.id, description: desc.replace(issue.quote, issue.fix.to) };
+}
+
 export function reviewWriting(project) {
   const r = buildResume(project);
   const issues = [];
-  const add = (level, title, detail, sectionId, quote) => issues.push({ id: `${title}-${issues.length}`, level, title, detail, sectionId, quote });
+  const add = (level, title, detail, sectionId, quote, extra = {}) => issues.push({ id: `${title}-${issues.length}`, level, title, detail, sectionId, quote, ...extra });
   const exp = r.blocks.find((b) => b.key === 'experience');
   const bullets = [];
 
@@ -39,11 +50,18 @@ export function reviewWriting(project) {
     const isCurrent = /present|current|now/i.test(x.end || '');
     lines.forEach((line) => {
       bullets.push({ line, x });
-      if (WEAK.test(line)) add('warn', 'Weak opener', `“${clip(line)}” — start with what you did: ${STRONG.slice(0, 4).join(', ')}…`, x._sectionId, line);
-      if (FIRST_PERSON.test(line)) add('warn', 'First person in a bullet', `“${clip(line)}” — résumé bullets usually drop “I”, “my” and “we”.`, x._sectionId, line);
-      if (line.length > 220) add('info', 'Long bullet', `“${clip(line, 50)}” is ${line.length} characters. Aim for one or two lines.`, x._sectionId, line);
+      const at = { itemId: x.id };
+      if (WEAK.test(line)) add('warn', 'Weak opener', `“${clip(line)}” — start with what you did: ${STRONG.slice(0, 4).join(', ')}…`, x._sectionId, line, at);
+      if (FIRST_PERSON.test(line)) {
+        const fixed = /^(I|We)\s+/.test(line) ? cap(line.replace(/^(I|We)\s+/, '')) : null;
+        add('warn', 'First person in a bullet', `“${clip(line)}” — résumé bullets usually drop “I”, “my” and “we”.`, x._sectionId, line, { ...at, fix: fixed && { to: fixed, label: `Change to “${clip(fixed, 40)}”` } });
+      }
+      if (line.length > 220) add('info', 'Long bullet', `“${clip(line, 50)}” is ${line.length} characters. Aim for one or two lines.`, x._sectionId, line, at);
       const w = firstWord(line).toLowerCase();
-      if (!isCurrent && PRESENT.has(w)) add('info', 'Present tense in a past role', `“${clip(line)}” is under ${x.role || 'a past role'}, which has ended — try “${past(w)}”.`, x._sectionId, line);
+      if (!isCurrent && PRESENT.has(w)) {
+        const to = past(w) + line.slice(firstWord(line).length);
+        add('info', 'Present tense in a past role', `“${clip(line)}” is under ${x.role || 'a past role'}, which has ended — try “${past(w)}”.`, x._sectionId, line, { ...at, fix: { to, label: `Change to “${past(w)}”` } });
+      }
     });
   });
 
@@ -51,7 +69,7 @@ export function reviewWriting(project) {
   const withNumbers = bullets.filter((b) => METRIC.test(b.line)).length;
   if (bullets.length >= 3 && withNumbers / bullets.length < 0.5) {
     const example = bullets.find((b) => !METRIC.test(b.line));
-    add('warn', 'Few measurable results', `${withNumbers} of ${bullets.length} experience lines include a number. Add scale or outcomes — users, %, time saved, revenue, team size.`, example?.x._sectionId, example?.line);
+    add('warn', 'Few measurable results', `${withNumbers} of ${bullets.length} experience lines include a number. Add scale or outcomes — users, %, time saved, revenue, team size.`, example?.x._sectionId, example?.line, { itemId: example?.x.id });
   }
 
   // Repeated opening verbs

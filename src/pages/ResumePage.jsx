@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { LuArrowLeft, LuPrinter, LuFileText } from 'react-icons/lu';
-import ResumeDocument from '../resume/ResumeDocument';
+import ResumeDocument, { resumePrintCss } from '../resume/ResumeDocument';
 import { useResumeFonts } from '../resume/useResumeFonts';
 import { useProjects } from '../store/projects';
-import { normalizeResume, PAPER, marginOf, resumeToText, letterToText, buildResume } from '../lib/resume';
+import { normalizeResume, resumeToText, letterToText, buildResume } from '../lib/resume';
 import { Spinner } from '../ui';
 import { download, slugify } from '../lib/utils';
 
@@ -59,19 +59,9 @@ export default function ResumePage() {
     );
   }
 
-  const paper = PAPER[cfg.paper] || PAPER.a4;
   return (
     <div className="min-h-screen bg-paper-200 py-10 print:bg-white print:py-0">
-      <style>{`
-        @page { size: ${paper.css}; margin: ${marginOf(cfg)}mm 0; }
-        @media print {
-          html, body { background: #fff !important; }
-          .resume-paper { padding-top: 0 !important; padding-bottom: 0 !important; min-height: 0 !important; box-shadow: none !important; margin: 0 !important; }
-          .resume-exec-header { margin-top: 0 !important; }
-          .resume-entry { break-inside: avoid; }
-          h2 { break-after: avoid; }
-        }
-      `}</style>
+      <style>{resumePrintCss(cfg)}</style>
       <div className="no-print mx-auto mb-6 flex max-w-[816px] items-center justify-between gap-3 px-4">
         <Link to={`/editor/${project.id}`} className="btn btn-sm btn-ghost"><LuArrowLeft className="h-4 w-4" /> Back to editor</Link>
         <div className="flex gap-2">

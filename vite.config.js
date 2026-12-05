@@ -32,7 +32,31 @@ function precacheManifest() {
   };
 }
 
+/**
+ * Static hosts without rewrite rules return 404 for client-side routes such as
+ * /preview/:id or /view. GitHub Pages and Cloudflare Pages serve 404.html, and
+ * Surge serves 200.html, for unknown paths — so both become copies of the app.
+ * (Vercel and Netlify use vercel.json / public/_redirects instead.)
+ */
+function spaFallback() {
+  let outDir = 'dist';
+  return {
+    name: 'buildit-spa-fallback',
+    apply: 'build',
+    configResolved(c) {
+      outDir = c.build.outDir;
+    },
+    closeBundle() {
+      const index = resolve(outDir, 'index.html');
+      if (!existsSync(index)) return;
+      const html = readFileSync(index, 'utf8');
+      writeFileSync(resolve(outDir, '404.html'), html);
+      writeFileSync(resolve(outDir, '200.html'), html);
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), precacheManifest()],
+  plugins: [react(), precacheManifest(), spaFallback()],
 });

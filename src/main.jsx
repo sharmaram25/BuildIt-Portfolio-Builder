@@ -4,6 +4,17 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import './index.css';
 
+// Links BuildIt hands out (share links, previews) point at the site root, which every static host
+// serves, then hop to the real route here — so they work even where deep links would 404.
+//   /?view#<payload>      → /view#<payload>
+//   /?go=/preview/<id>    → /preview/<id>
+if (window.location.pathname === '/' && window.location.search) {
+  const q = new URLSearchParams(window.location.search);
+  const go = q.get('go');
+  if (q.has('view')) window.history.replaceState(null, '', `/view${window.location.hash}`);
+  else if (go && /^\/(?!\/)[\w\-/]*(\?[\w=&%-]*)?$/.test(go)) window.history.replaceState(null, '', go + window.location.hash);
+}
+
 // A successful start clears the one-time "reload after update" guard
 window.addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('buildit:chunk-reload'), 3000));
 

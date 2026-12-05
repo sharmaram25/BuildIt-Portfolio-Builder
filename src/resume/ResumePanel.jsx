@@ -9,10 +9,13 @@ import { normalizeResume, buildResume, draftLetter, letterToText, RESUME_BLOCKS,
 import { matchKeywords } from '../lib/jobmatch';
 import { deriveAccent, normalizeHex } from '../lib/theme';
 import { toJsonResume } from '../lib/jsonresume';
-import { reviewWriting } from '../lib/writing';
+import { reviewWriting, fixPatch } from '../lib/writing';
+import { placeCaret } from '../ui/InlineText';
 import { getDef, createSection } from '../sections/registry';
 import { download, slugify, cx, uid } from '../lib/utils';
 import { siteName } from '../sections/SiteRenderer';
+import { printResume } from '../lib/print';
+import { findFit } from './fit';
 
 /** Tiny schematic of each résumé layout so the choice is visual, not a guess. */
 function TemplateGlyph({ id }) {
@@ -30,6 +33,53 @@ function TemplateGlyph({ id }) {
       <span className="flex h-full flex-col">
         <span className="flex h-[38%] items-center bg-ink/70 px-2"><span className="block h-[5px] w-1/2 rounded-full bg-white/80" /></span>
         <span className="flex flex-1 flex-col gap-1 p-2">{bar('90%')}{bar('75%')}{bar('85%')}</span>
+      </span>
+    );
+  }
+  if (id === 'sidebar') {
+    return (
+      <span className="flex h-full">
+        <span className="flex w-[36%] flex-col gap-1 bg-flame/15 p-2">{bar('85%', '!bg-ink/60 h-[5px]')}{bar('60%', 'bg-flame/70')}{bar('70%')}{bar('55%')}</span>
+        <span className="flex flex-1 flex-col gap-1 p-2">{bar('50%', '!bg-ink/50')}{bar('90%')}{bar('85%')}{bar('60%')}{bar('90%')}</span>
+      </span>
+    );
+  }
+  if (id === 'timeline') {
+    return (
+      <span className="flex h-full flex-col gap-1 p-2">
+        {bar('55%', '!bg-ink/60 h-[5px]')}
+        <span className="block h-[2px] w-full bg-flame/60" />
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="mt-0.5 flex items-center gap-1.5">
+            <span className="block h-[3px] w-[18%] rounded-full bg-ink/20" />
+            <span className="block h-1.5 w-1.5 shrink-0 rounded-full bg-flame/70" />
+            <span className="block h-[3px] flex-1 rounded-full bg-ink/25" />
+          </span>
+        ))}
+      </span>
+    );
+  }
+  if (id === 'minimal') {
+    return (
+      <span className="flex h-full flex-col gap-1 p-2.5">
+        {bar('60%', '!bg-ink/40 h-[6px]')}
+        {bar('35%')}
+        {[0, 1].map((i) => (
+          <span key={i} className="mt-1.5 flex gap-2">
+            <span className="block h-[3px] w-[16%] rounded-full bg-flame/60" />
+            <span className="flex flex-1 flex-col gap-1">{bar('90%')}{bar('70%')}</span>
+          </span>
+        ))}
+      </span>
+    );
+  }
+  if (id === 'elegant') {
+    return (
+      <span className="flex h-full flex-col items-center gap-1 p-2">
+        {bar('50%', '!bg-ink/50 h-[5px]')}
+        {bar('30%', 'bg-flame/60')}
+        <span className="mt-1 flex w-full items-center gap-1"><span className="h-px flex-1 bg-ink/20" /><span className="block h-[3px] w-1/4 rounded-full bg-ink/40" /><span className="h-px flex-1 bg-ink/20" /></span>
+        {bar('90%')}{bar('80%')}
       </span>
     );
   }
@@ -99,7 +149,8 @@ function VersionBar({ cfg }) {
 
 // ---------------------------------------------------------------- design tab
 function DesignTab({ cfg, pages, model }) {
-  const { actions } = useEditor();
+  const { project, actions } = useEditor();
+  const toast = useToast();
   const set = (patch, key) => actions.resume(patch, key);
   const present = new Set(model.blocks.map((b) => b.key));
 
@@ -152,14 +203,25 @@ function DesignTab({ cfg, pages, model }) {
           <input type="range" min={85} max={115} step={1} value={cfg.scale} onChange={(e) => set({ scale: Number(e.target.value) }, 'scale')} className="flex-1 accent-ink" aria-label="Text size" />
           <span className="w-10 text-right font-mono text-[11.5px] text-ink-700">{cfg.scale}%</span>
         </div>
-        {pages > 1 && (
-          <button
-            className="mt-2 text-[12px] font-semibold text-ink underline underline-offset-2"
-            onClick={() => set({ density: 'compact', scale: Math.max(88, cfg.scale - 6), maxProjects: Math.min(cfg.maxProjects, 2) })}
-          >
-            Try to fit on fewer pages
-          </button>
-        )}
+        <div className="mt-3 grid grid-cols-2 gap-1.5">
+          {[1, 2].map((n) => (
+            <button
+              key={n}
+              className={cx('btn btn-sm', pages > n ? 'btn-primary' : 'btn-secondary')}
+              onClick={() => {
+                const r = findFit(project, n);
+                if (!r) return;
+                set(r.patch);
+                const changed = [r.patch.density === 'compact' && 'compact spacing', r.patch.scale < 100 && `${r.patch.scale}% text`, r.patch.margin === 'narrow' && 'narrow margins', r.patch.maxProjects < (cfg.maxProjects || 99) && `${r.patch.maxProjects} project${r.patch.maxProjects > 1 ? 's' : ''}`].filter(Boolean);
+                if (r.fits) toast.success(changed.length ? `Fits on ${n} page${n > 1 ? 's' : ''} with ${changed.join(', ')}` : `Already fits on ${n} page${n > 1 ? 's' : ''} at full size`);
+                else toast.info(`Still ${r.pages} pages at the tightest settings — hide a few entries (hover one and click the eye) or shorten bullets.`);
+              }}
+              title={`Adjust spacing, text size, margins and projects until it fits on ${n} page${n > 1 ? 's' : ''}`}
+            >
+              Fit to {n} page{n > 1 ? 's' : ''}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div>
@@ -381,6 +443,16 @@ function TailorTab({ cfg, model }) {
 }
 
 // ---------------------------------------------------------------- review tab
+/** Scroll to a line on the résumé paper and put the cursor in it. */
+function showLine(issue) {
+  const els = Array.from(document.querySelectorAll('.resume-paper .resume-editable'));
+  const el = els.find((e) => e.textContent.trim() === issue.quote.trim()) || els.find((e) => e.textContent.includes(issue.quote.slice(0, 30)));
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  placeCaret(el, true);
+  el.animate?.([{ backgroundColor: 'rgba(194,65,12,0.25)' }, { backgroundColor: 'transparent' }], { duration: 1400 });
+}
+
 function ReviewTab() {
   const { project, actions } = useEditor();
   const { issues, bullets, withNumbers, score } = useMemo(() => reviewWriting(project), [project]);
@@ -414,9 +486,24 @@ function ReviewTab() {
                   {i.title}
                 </p>
                 <p className="mt-1 text-[12px] leading-snug text-ink-700">{i.detail}</p>
-                {i.sectionId && (
-                  <button className="mt-1.5 text-[11.5px] font-semibold text-ink underline underline-offset-2" onClick={() => actions.select(i.sectionId)}>Edit this section</button>
-                )}
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {i.fix && fixPatch(project, i) && (
+                    <button
+                      className="inline-flex items-center gap-1 rounded-md bg-ink px-2 py-1 text-[11.5px] font-semibold text-paper-50 hover:bg-ink-800"
+                      onClick={() => {
+                        const p = fixPatch(project, i);
+                        actions.item(p.sectionId, 'items', p.itemId, { description: p.description });
+                      }}
+                    >
+                      <LuWandSparkles className="h-3 w-3" /> {i.fix.label}
+                    </button>
+                  )}
+                  {i.quote ? (
+                    <button className="text-[11.5px] font-semibold text-ink underline underline-offset-2" onClick={() => showLine(i)}>Show me</button>
+                  ) : (
+                    i.sectionId && <button className="text-[11.5px] font-semibold text-ink underline underline-offset-2" onClick={() => actions.select(i.sectionId)}>Edit this section</button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -478,10 +565,7 @@ function LetterTab({ cfg, fileBase }) {
       </div>
       <div className="grid grid-cols-2 gap-1.5 border-t border-ink/10 pt-4">
         <button
-          onClick={async () => {
-            await actions.flush();
-            window.open(`/resume/${project.id}?doc=letter&print=1`, '_blank', 'noopener');
-          }}
+          onClick={() => printResume(project, 'letter').catch(() => toast.error('Couldn’t open the print dialog — try again.'))}
           className="btn btn-sm btn-primary"
         >
           <LuPrinter className="h-3.5 w-3.5" /> Letter PDF
@@ -506,7 +590,7 @@ function LetterTab({ cfg, fileBase }) {
 
 // ---------------------------------------------------------------- panel
 export default function ResumePanel({ onClose, pages, doc, setDoc }) {
-  const { project, actions } = useEditor();
+  const { project } = useEditor();
   const toast = useToast();
   const cfg = normalizeResume(project.resume);
   const model = useMemo(() => buildResume(project), [project]);
@@ -518,10 +602,7 @@ export default function ResumePanel({ onClose, pages, doc, setDoc }) {
     setDoc?.(t === 'letter' ? 'letter' : 'resume');
   };
 
-  const printPdf = async () => {
-    await actions.flush();
-    window.open(`/resume/${project.id}?print=1`, '_blank', 'noopener');
-  };
+  const printPdf = () => printResume(project, 'resume').catch(() => toast.error('Couldn’t open the print dialog — try again.'));
 
   const copyText = async () => {
     try {

@@ -19,6 +19,10 @@ export const RESUME_TEMPLATES = {
   modern: { label: 'Modern', note: 'Two columns with a sidebar and accent colour.' },
   compact: { label: 'Compact (ATS)', note: 'Plain, single column. Best for application portals.' },
   executive: { label: 'Executive', note: 'Bold name band, generous spacing.' },
+  minimal: { label: 'Minimal', note: 'Light name, labels in a quiet left column. Lots of air.' },
+  timeline: { label: 'Timeline', note: 'Dates in a left rail with a connecting line — a career at a glance.' },
+  sidebar: { label: 'Sidebar', note: 'Tinted full-height sidebar for contact and skills; experience gets the room.' },
+  elegant: { label: 'Elegant', note: 'Centred serif name, small caps and hairline dividers.' },
 };
 
 export const RESUME_FONTS = {
@@ -84,13 +88,56 @@ export function normalizeResume(r = {}) {
 const all = (project, type) => project.sections.filter((s) => s.type === type);
 const itemsOf = (project, type) => all(project, type).flatMap((s) => (s.data.items || []).map((it) => ({ ...it, _sectionId: s.id })));
 
-/** Split "- " lines into bullets; plain lines become a lead paragraph. */
-export function bulletsOf(text = '') {
+const BULLET = /^[-•*](\s+|$)/;
+
+/** Split "- " lines into bullets; plain lines become a lead paragraph. Empty bullets are dropped unless `keepEmpty`. */
+export function bulletsOf(text = '', { keepEmpty = false } = {}) {
   const lines = String(text).split('\n').map((l) => l.trim()).filter(Boolean);
   const bullets = [];
   const prose = [];
-  for (const l of lines) (/^[-•*]\s+/.test(l) ? bullets : prose).push(l.replace(/^[-•*]\s+/, ''));
+  for (const l of lines) {
+    if (BULLET.test(l)) {
+      const b = l.replace(BULLET, '');
+      if (b || keepEmpty) bullets.push(b);
+    } else prose.push(l);
+  }
   return { prose: prose.join(' '), bullets };
+}
+
+// ---- Editing a description's bullets in place (used by the résumé canvas). Bullet indexes
+// count bullet lines only; prose lines are kept where they are.
+function bulletLines(text = '') {
+  const lines = String(text).split('\n');
+  const idx = [];
+  lines.forEach((l, i) => BULLET.test(l.trim()) && idx.push(i));
+  return { lines, idx };
+}
+const tidy = (lines) => lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+
+export function setBullet(text, index, value) {
+  const { lines, idx } = bulletLines(text);
+  if (idx[index] == null) return insertBullet(text, idx.length - 1, value);
+  lines[idx[index]] = `- ${value}`;
+  return tidy(lines);
+}
+export function insertBullet(text, afterIndex, value = '') {
+  const { lines, idx } = bulletLines(text);
+  const at = afterIndex >= 0 && idx[afterIndex] != null ? idx[afterIndex] + 1 : lines.length;
+  if (!String(text).trim()) return `- ${value}`;
+  lines.splice(at, 0, `- ${value}`);
+  return tidy(lines);
+}
+export function removeBullet(text, index) {
+  const { lines, idx } = bulletLines(text);
+  if (idx[index] == null) return text;
+  lines.splice(idx[index], 1);
+  return tidy(lines);
+}
+/** Replace the lead paragraph (non-bullet lines) and keep the bullets. */
+export function setProse(text, value) {
+  const { lines } = bulletLines(text);
+  const bullets = lines.filter((l) => BULLET.test(l.trim()));
+  return tidy([...(value.trim() ? [value.trim()] : []), ...bullets]);
 }
 
 const stripMd = (s = '') => String(s).replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
@@ -134,7 +181,7 @@ export function buildResume(project, { withHidden = false } = {}) {
         if (summary) blocks.push({ key, title, text: summary, sectionId });
         continue;
       case 'experience':
-        list = items(project, 'experience').map((x) => ({ ...x, ...bulletsOf(stripMd(x.description)) }));
+        list = items(project, 'experience').map((x) => ({ ...x, ...bulletsOf(stripMd(x.description), { keepEmpty: withHidden }) }));
         break;
       case 'projects':
         list = items(project, 'projects').slice(0, cfg.maxProjects || 99).map((x) => ({ ...x, description: stripMd(x.description) }));
@@ -147,9 +194,9 @@ export function buildResume(project, { withHidden = false } = {}) {
         for (const s of items(project, 'skills')) {
           if (!s.name) continue;
           const g = s.group?.trim() || '';
-          (groups[g] = groups[g] || []).push(s.name);
+          (groups[g] = groups[g] || { names: [], sectionId: s._sectionId }).names.push(s.name);
         }
-        list = Object.entries(groups).map(([group, names]) => ({ group, names }));
+        list = Object.entries(groups).map(([group, g]) => ({ group, names: g.names, _sectionId: g.sectionId }));
         break;
       }
       case 'achievements':
@@ -168,7 +215,7 @@ export function buildResume(project, { withHidden = false } = {}) {
 
   return {
     cfg,
-    header: { name, headline, email, phone, location, links, photo: cfg.showPhoto ? p.photo : '', photoPos: p.photoPos, qr: cfg.qr && cfg.template !== 'compact' && /^https?:\/\/\S+\.\S+/.test(cfg.website || '') ? cfg.website.trim() : '', sectionId: profileSec?.id },
+    header: { name, headline, email, phone, location, links, photo: cfg.showPhoto ? p.photo : '', photoPos: p.photoPos, qr: cfg.qr && cfg.template !== 'compact' && /^https?:\/\/\S+\.\S+/.test(cfg.website || '') ? cfg.website.trim() : '', sectionId: profileSec?.id, contactSectionId: contactSec?.id, summaryOverride: !!cfg.summary, headlineOverride: !!cfg.headline },
     blocks,
   };
 }

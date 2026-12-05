@@ -28,10 +28,10 @@ BuildIt treats your career as **one source of truth**. Your roles, projects, ski
 ## Highlights
 
 - **One story, two outputs.** Edit a job once and it updates on your website and every version of your résumé.
-- **Click and type.** Headings, intros, names and bios are edited directly on a live canvas, with no forms in the way.
+- **Click and type, everywhere.** Every piece of text on the website canvas is editable in place: headings, project and job entries, quotes, prices, FAQs and button labels. You can reorder, duplicate or delete list entries on the page and replace images with a click. On the résumé paper, bullets work like a real document: Enter starts a new one and Backspace removes it.
 - **Colour that can't go wrong.** Pick any colour you like. Text shades are corrected automatically, and 24,480 automated checks prove every combination meets WCAG AA.
 - **Exports that look identical everywhere.** A published site is one HTML file with its fonts, images, styles and motion built in. It's verified to render correctly with the network switched off and with JavaScript disabled.
-- **Résumés built for real applications.** Keep a version per job, match it against a job posting's keywords, get a writing review, and send it with a matching cover letter.
+- **Résumés built for real applications.** Keep a version per job, match it against a job posting's keywords, get a writing review with one-click fixes, fit it to one page automatically, and send it with a matching cover letter.
 - **Private by design.** No account and no backend. Data lives in IndexedDB on your device, and the app keeps working offline after one visit.
 
 ## Screenshots
@@ -40,9 +40,9 @@ BuildIt treats your career as **one source of truth**. Your roles, projects, ski
 |---|---|
 | <img src="docs/screenshots/try-it.png" alt="Interactive hero showing a live website preview updated with a typed name, forest accent and soft serif type"> **Try it live.** Type a name, pick a colour and font, and flip between website and résumé. | <img src="docs/screenshots/editor.png" alt="Editor with page outline, live canvas and section inspector"> **The editor.** Page outline, a real browser canvas, and a schema-driven inspector. |
 | <img src="docs/screenshots/resume.png" alt="Modern two-column résumé with a QR code linking to the portfolio"> **Résumé mode.** Same content as a print-ready document, with an optional QR code. | <img src="docs/screenshots/job-match.png" alt="Job posting match showing 81% keyword coverage with GraphQL and Elixir missing"> **Tailor to a job.** Paste a posting to see covered and missing keywords. |
-| <img src="docs/screenshots/theme.png" alt="Theme panel with a custom pink accent automatically tuned for contrast"> **Any colour, always readable.** Custom accents are contrast-corrected live. | <img src="docs/screenshots/resume-executive.png" alt="Executive résumé design with a teal header band"> **Four résumé designs.** Classic, Modern, Compact (ATS) and Executive. |
+| <img src="docs/screenshots/theme.png" alt="Theme panel with a custom pink accent automatically tuned for contrast"> **Any colour, always readable.** Custom accents are contrast-corrected live. | <img src="docs/screenshots/resume-executive.png" alt="Executive résumé design with a teal header band"> **Eight résumé designs.** Classic, Modern, Compact (ATS), Executive, Minimal, Timeline, Sidebar and Elegant — switch with live thumbnails of your own content. |
 | <img src="docs/screenshots/find-replace.png" alt="Find and replace dialog previewing three replacements in context"> **Find & replace** across everything, applied as one undo step. | <img src="docs/screenshots/device-preview.png" alt="Phone-width preview of a portfolio in the editor"> **True device preview** using real responsive breakpoints. |
-| <img src="docs/screenshots/templates.png" alt="Grid of website templates rendered live"> **Ten career templates**, each with a website and a résumé. | <img src="docs/screenshots/command-palette.png" alt="Command palette searching résumé actions"> **Command palette** (Ctrl/⌘ K) for every action. |
+| <img src="docs/screenshots/templates.png" alt="Grid of website templates rendered live"> **Seventeen career templates**, each with a website and a résumé — from engineers and designers to nurses, musicians, architects and founders. | <img src="docs/screenshots/command-palette.png" alt="Command palette searching résumé actions"> **Command palette** (Ctrl/⌘ K) for every action. |
 
 ## Features
 
@@ -57,19 +57,25 @@ BuildIt treats your career as **one source of truth**. Your roles, projects, ski
 
 ### Résumé builder
 - **Generated from your portfolio content.** Sections hidden on the website can still appear on the résumé.
-- **Four designs**, A4 or US Letter, with live page breaks, one-click fit-to-page, density, text size and margins.
+- **Edit on the page.** Names, headlines, roles, dates, bullets, skills, section headings and the cover letter are all click-to-type on the paper itself. Website content changes everywhere; the headline, summary and headings can differ per version.
+- **Eight designs**, switchable from a strip of live thumbnails, A4 or US Letter, with live page breaks, density, text size and margins.
+- **Fit to 1 or 2 pages** measures the real document at progressively tighter settings and keeps the gentlest one that fits.
 - **Versions per application,** each with its own headline, summary, section order, design and accent. Hover any entry to hide it from that version only.
 - **Job-posting match:** extracts the terms a posting emphasises and shows which your résumé covers. Adding a missing skill takes one click.
-- **Writing review:** flags weak openers ("Responsible for…"), lines without measurable results, first person, clichés, present tense in past roles (with the correct verb form), repeated verbs and mixed date formats.
+- **Writing review:** flags weak openers ("Responsible for…"), lines without measurable results, first person, clichés, present tense in past roles, repeated verbs and mixed date formats. Tense and first-person problems have a one-click fix, and **Show me** jumps to the exact line on the page.
 - **Cover letters** in the same design, with an editable draft assembled from your own summary, latest role and skills.
-- **Exports:** PDF (with selectable, ATS-readable text), plain text, Markdown and [JSON Resume](https://jsonresume.org). You can also import JSON Resume to generate both a résumé and a website.
+- **Exports:** PDF (with selectable, ATS-readable text, printed in place so there's no new tab or popup blocker), plain text, Markdown and [JSON Resume](https://jsonresume.org). You can also import JSON Resume to generate both a résumé and a website.
 
 ### Editor experience
+- **Style from the canvas.** The selected section’s toolbar switches its layout and background in place. Shift + L cycles layouts, and reordering animates smoothly.
+- **See before you add.** Hovering a section type in the Add panel shows it live in your theme.
+- **A tactile résumé desk.** Live thumbnails of all eight designs sit above the paper. Hover a section to reorder it or leave it off this version. Hover an entry to move or hide it, and add entries right under each list. Zoom with the toolbar or Ctrl + scroll.
+- **Full-screen preview** inside the editor (P) with desktop, tablet and phone widths, working in-page links and real scroll animations.
 - Autosave, 100-step undo with keystrokes merged into meaningful steps, and named or automatic **version history**.
 - **Command palette**, a full keyboard shortcut map, and a first-run guided tour you can replay.
 - **Copy and paste sections between portfolios**, plus find & replace that never touches links, images or focal points.
 - **Multi-tab safety:** editing the same portfolio in two tabs shows a clear "which version?" choice instead of silently overwriting.
-- Private **share links** that carry the whole site, compressed, in the URL fragment (never sent to a server).
+- Private **share links** that carry the whole site, compressed, in the URL fragment (never sent to a server). Uploaded images are shrunk for the link, there's a QR code for short links, and you get a warning if the link points at `localhost`.
 
 ## Engineering highlights
 
@@ -171,6 +177,22 @@ npm run preview      # serve the production build locally
 
 The builder is designed for screens 1024 px and wider. Smaller screens see a clear notice. Published sites, previews and résumés are fully responsive.
 
+## Deploying
+
+BuildIt is a static site (`npm run build` → `dist/`) with no backend, so any static host works. Deep links such as `/editor/:id` need the host to serve the app for every path. That's already configured for the common hosts:
+
+| Host | What makes it work |
+|---|---|
+| Vercel | `vercel.json` rewrites |
+| Netlify | `netlify.toml` and `public/_redirects` |
+| Cloudflare Pages | `public/_redirects`, plus `404.html` (a copy of the app) |
+| GitHub Pages (user or org site at the domain root) | `404.html` copy of the app |
+| Surge | `200.html` copy of the app |
+
+Links the app hands out work even without any of that. Share links (`/?view#…`) and preview links (`/?go=/preview/…`) point at the site root, which every host serves, and then hop to the right page. After the first visit, the service worker serves the app for any path.
+
+Share links contain the address the app was opened from. Make them from the deployed site, not from `localhost` (the export dialog warns you if you try).
+
 ## Quality checks
 
 ```bash
@@ -179,7 +201,7 @@ npm run check:contrast   # 24,480 WCAG AA contrast checks across every theme com
 npm run test:smoke       # server-side render of every template, section, variant and résumé design
 ```
 
-The smoke suite renders all 10 templates in edit, preview and export modes and in light and dark themes. It renders every section type in every layout and tone, with sample and empty data, and every résumé design on both paper sizes. It also covers:
+The smoke suite renders all 17 templates in edit, preview and export modes and in light and dark themes. It renders every section type in every layout and tone, with sample and empty data, and every résumé design on both paper sizes. It also covers:
 - JSON round-trips, legacy-data migration and JSON Resume conversion
 - job matching and the writing review
 - find & replace, including that links and focal points are never altered
@@ -213,6 +235,7 @@ docs/         screenshots
 ## Ideas for next steps
 
 - One-click deploy to Netlify or GitHub Pages with a user-supplied token
+- Optional short share links (a tiny serverless store for the compressed payload) for apps that cut off long URLs
 - Multi-page sites (for example, a page per case study)
 - Optional cloud sync with end-to-end encryption
 - More résumé designs, including right-to-left layouts
