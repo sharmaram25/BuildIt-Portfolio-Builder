@@ -6,7 +6,7 @@ import { buildResume } from '../lib/resume';
 import ResumeThumbnail from '../resume/ResumeThumbnail';
 import { SiteHeader, SiteFooter } from '../ui/Chrome';
 import SiteThumbnail from '../ui/SiteThumbnail';
-import { Menu, Modal, ConfirmModal, Spinner } from '../ui';
+import { Menu, Modal, ConfirmModal, LoadFailed, Spinner } from '../ui';
 import { useMemo } from 'react';
 import { useProjects } from '../store/projects';
 import { useToast } from '../store/toast';
@@ -16,6 +16,8 @@ import { storageEstimate } from '../lib/storage';
 import { analyse } from '../lib/health';
 import { relativeTime, download, bytes } from '../lib/utils';
 import { appLink } from '../lib/share';
+
+const STORAGE_ERROR = 'That wasn’t saved. This browser’s storage may be full or turned off.';
 
 function RenameModal({ project, onClose, onSave }) {
   const [name, setName] = useState(project?.name || '');
@@ -49,9 +51,21 @@ function ProjectCard({ p, onRename, onDelete }) {
   const { duplicate } = useProjects();
   const { blocking } = analyse(p);
   const visible = p.sections.filter((s) => !s.hidden).length;
+  const downloadSite = async () => {
+    const id = toast.info('Building the file and embedding fonts and images…', { duration: 60000 });
+    try {
+      download(exportFilename(p), await buildHtml(p), 'text/html');
+      toast.success(`Downloaded ${exportFilename(p)}`);
+    } catch (e) {
+      console.error(e);
+      toast.error('Export failed. Please try again.');
+    } finally {
+      toast.dismiss(id);
+    }
+  };
   return (
     <article className="group relative">
-      <Link to={`/editor/${p.id}`} className="relative block overflow-hidden rounded-xl border border-ink/10 bg-white shadow-panel transition-transform duration-200 group-hover:-translate-y-0.5" aria-label={`Open ${p.name}`}>
+      <Link to={`/editor/${p.id}`} className="relative block overflow-hidden rounded-xl border border-ink/10 bg-white shadow-panel transition-colors hover:border-ink/30" aria-label={`Open ${p.name}`}>
         {p.sections.length > 0 && (
           <div className="absolute bottom-3 right-3 z-10 w-[26%] overflow-hidden rounded-[2px] shadow-pop ring-1 ring-ink/15">
             <ResumeThumbnail project={p} />
@@ -76,16 +90,16 @@ function ProjectCard({ p, onRename, onDelete }) {
           </p>
         </div>
         <Menu
-          trigger={({ toggle }) => <button onClick={toggle} className="icon-btn -mr-1.5 shrink-0" aria-label={`Actions for ${p.name}`}><LuEllipsis className="h-4 w-4" /></button>}
+          trigger={(props) => <button {...props} className="icon-btn -mr-1.5 shrink-0" aria-label={`Actions for ${p.name}`}><LuEllipsis className="h-4 w-4" /></button>}
           items={[
             { label: 'Edit website', icon: LuGlobe, onClick: () => navigate(`/editor/${p.id}?mode=site`) },
             { label: 'Edit résumé', icon: LuFileText, onClick: () => navigate(`/editor/${p.id}?mode=resume`) },
             { label: 'Preview website', icon: LuEye, onClick: () => window.open(appLink(`/preview/${p.id}`), '_blank', 'noopener') },
             { label: 'View résumé', icon: LuEye, onClick: () => window.open(appLink(`/resume/${p.id}`), '_blank', 'noopener') },
             { label: 'Rename', icon: LuPencil, onClick: () => onRename(p) },
-            { label: 'Duplicate', icon: LuCopy, onClick: async () => { await duplicate(p.id); toast.success('Duplicated'); } },
+            { label: 'Duplicate', icon: LuCopy, onClick: async () => { try { await duplicate(p.id); toast.success('Duplicated'); } catch { toast.error(STORAGE_ERROR); } } },
             { divider: true },
-            { label: 'Download website (.html)', icon: LuDownload, onClick: async () => { download(exportFilename(p), await buildHtml(p), 'text/html'); } },
+            { label: 'Download website (.html)', icon: LuDownload, onClick: downloadSite },
             { label: 'Download backup (.json)', icon: LuFileJson, onClick: () => download(exportFilename(p, 'buildit.json'), exportProjectJSON(p), 'application/json') },
             { label: 'Export JSON Resume', icon: LuFileJson, onClick: () => download(`${exportFilename(p, '').replace(/\.$/, '')}-resume.json`, JSON.stringify(toJsonResume(p), null, 2), 'application/json') },
             { divider: true },
@@ -98,7 +112,7 @@ function ProjectCard({ p, onRename, onDelete }) {
 }
 
 export default function DashboardPage() {
-  const { projects, loading, rename, remove, restore, importText } = useProjects();
+  const { projects, loading, loadError, refresh, rename, remove, restore, importText } = useProjects();
   const toast = useToast();
   const navigate = useNavigate();
   const fileInput = useRef(null);
@@ -117,12 +131,16 @@ export default function DashboardPage() {
     return list;
   }, [projects, query, sort]);
   const newResume = async () => {
-    const p = await create({ name: 'My résumé', starter: 'resume', resumeTemplate: 'classic' });
-    navigate(`/editor/${p.id}?mode=resume`);
+    try {
+      const p = await create({ name: 'My résumé', starter: 'resume', resumeTemplate: 'classic' });
+      navigate(`/editor/${p.id}?mode=resume`);
+    } catch {
+      toast.error(STORAGE_ERROR);
+    }
   };
 
   useEffect(() => {
-    document.title = 'My work — BuildIt';
+    document.title = 'My work · BuildIt';
   }, []);
   useEffect(() => {
     storageEstimate().then(setUsage);
@@ -144,8 +162,12 @@ export default function DashboardPage() {
 
   const confirmDelete = async () => {
     const p = deleting;
-    await remove(p.id);
-    toast.info(`Deleted “${p.name}”`, { action: { label: 'Undo', onClick: () => restore(p) } });
+    try {
+      await remove(p.id);
+      toast.info(`Deleted “${p.name}”`, { action: { label: 'Undo', onClick: () => restore(p).catch(() => toast.error(STORAGE_ERROR)) } });
+    } catch {
+      toast.error(`Couldn’t delete “${p.name}”. Please try again.`);
+    }
   };
 
   return (
@@ -154,9 +176,8 @@ export default function DashboardPage() {
       <main className="mx-auto w-full max-w-[1200px] flex-1 px-5 pb-20 pt-12 md:px-8 md:pt-16">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="eyebrow">My work</p>
-            <h1 className="mt-3 font-display text-5xl leading-none text-ink md:text-6xl">Everything you’re building.</h1>
-            <p className="mt-3 max-w-lg text-[15px] text-ink-700">Each item holds one set of content with two outputs: a website and a résumé.</p>
+            <h1 className="font-display text-4xl leading-none text-ink">My work</h1>
+            <p className="mt-3 max-w-lg text-[15px] text-ink-700">Each item is one set of content that you can publish as a website and as a résumé.</p>
           </div>
           <div className="flex gap-2">
             <button onClick={() => fileInput.current?.click()} className="btn btn-md btn-secondary" disabled={importing}>
@@ -164,7 +185,7 @@ export default function DashboardPage() {
             </button>
             <Menu
               width="w-64"
-              trigger={({ toggle }) => <button onClick={toggle} className="btn btn-md btn-accent"><LuPlus className="h-4 w-4" /> New <LuChevronDown className="h-3.5 w-3.5" /></button>}
+              trigger={(props) => <button {...props} className="btn btn-md btn-accent"><LuPlus className="h-4 w-4" /> New <LuChevronDown className="h-3.5 w-3.5" /></button>}
               items={[
                 { label: 'Portfolio from a template', icon: LuGlobe, onClick: () => navigate('/templates') },
                 { label: 'Résumé from scratch', icon: LuFileText, onClick: newResume },
@@ -179,9 +200,11 @@ export default function DashboardPage() {
 
         {loading ? (
           <div className="flex justify-center py-24 text-ink-600"><Spinner className="h-5 w-5" /></div>
+        ) : loadError ? (
+          <LoadFailed onRetry={refresh} className="py-24" />
         ) : projects.length === 0 ? (
           <div className="mt-12 rounded-2xl border border-dashed border-ink/20 bg-paper-50 px-6 py-20 text-center">
-            <p className="font-display text-4xl text-ink">A clean slate.</p>
+            <p className="font-display text-3xl text-ink">Nothing here yet</p>
             <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-ink-700">Start a portfolio website, a résumé, or both. You can also import a BuildIt backup or a JSON Resume file.</p>
             <div className="mt-7 flex flex-wrap justify-center gap-2">
               <Link to="/templates" className="btn btn-md btn-accent"><LuGlobe className="h-4 w-4" /> Start a portfolio</Link>
@@ -224,7 +247,7 @@ export default function DashboardPage() {
         </aside>
       </main>
       <SiteFooter />
-      <RenameModal project={renaming} onClose={() => setRenaming(null)} onSave={async (name) => { await rename(renaming.id, name); setRenaming(null); }} />
+      <RenameModal project={renaming} onClose={() => setRenaming(null)} onSave={async (name) => { try { await rename(renaming.id, name); } catch { toast.error(STORAGE_ERROR); } setRenaming(null); }} />
       <ConfirmModal open={!!deleting} onClose={() => setDeleting(null)} onConfirm={confirmDelete} title={`Delete “${deleting?.name}”?`} description="It will be removed from this browser. You can undo right after." />
     </div>
   );

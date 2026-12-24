@@ -1,12 +1,16 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { createSection, getDef } from '../sections/registry';
 import { uid, clone } from '../lib/utils';
+import { createSaver } from '../lib/saver';
+import { exportProjectJSON } from '../lib/projects';
+import { exportFilename } from '../lib/exportHtml';
+import { download } from '../lib/utils';
 import { useToast } from './toast';
 
 const HISTORY_LIMIT = 100;
 const COALESCE_MS = 1200;
 
-const initial = { project: null, past: [], future: [], selectedId: null, focusItem: null, lastKey: null, lastAt: 0, rev: 0 };
+const initial = { project: null, past: [], future: [], selectedId: null, focusItem: null, lastKey: null, lastAt: 0, rev: 0, storedRev: 0 };
 
 /** Apply a project change, recording history. Rapid edits to the same field merge into one undo step. */
 function commit(state, project, key) {
@@ -21,6 +25,17 @@ function commit(state, project, key) {
     lastAt: now,
     rev: state.rev + 1,
   };
+}
+
+/** Section links (#work) must be unique or the second section can't be reached. */
+export function uniqueAnchor(sections, anchor) {
+  if (!anchor) return anchor;
+  const taken = new Set(sections.map((s) => s.style?.anchor));
+  if (!taken.has(anchor)) return anchor;
+  const base = anchor.replace(/-\d+$/, '');
+  let n = 2;
+  while (taken.has(`${base}-${n}`)) n++;
+  return `${base}-${n}`;
 }
 
 const mapSection = (project, id, fn) => ({ ...project, sections: project.sections.map((s) => (s.id === id ? fn(s) : s)) });
@@ -63,7 +78,8 @@ function reducer(state, a) {
       return commit(state, { ...p, settings: next }, a.key ? `settings:${a.key}` : null);
     }
     case 'add': {
-      const s = a.section || createSection(a.sectionType, a.data, a.style);
+      const made = a.section || createSection(a.sectionType, a.data, a.style);
+      const s = { ...made, style: { ...made.style, anchor: uniqueAnchor(p.sections, made.style?.anchor) } };
       const sections = [...p.sections];
       const at = a.index == null ? sections.length : Math.max(0, Math.min(a.index, sections.length));
       sections.splice(at, 0, s);
@@ -120,7 +136,7 @@ function reducer(state, a) {
       if (idx < 0) return state;
       const copy = clone(p.sections[idx]);
       copy.id = uid('s_');
-      if (copy.style?.anchor) copy.style.anchor = `${copy.style.anchor}-2`;
+      if (copy.style?.anchor) copy.style.anchor = uniqueAnchor(p.sections, copy.style.anchor);
       const sections = [...p.sections];
       sections.splice(idx + 1, 0, copy);
       return { ...commit(state, { ...p, sections }), selectedId: copy.id };
@@ -138,6 +154,11 @@ function reducer(state, a) {
       return commit(state, { ...a.project, id: p.id });
     case 'restore':
       return { ...commit(state, { ...a.project, id: p.id, name: p.name }), selectedId: null };
+    case 'adopt': {
+      // The version another tab stored. Undoable, but already saved, so it isn't written back.
+      const next = commit(state, { ...a.project, id: p.id });
+      return { ...next, project: { ...next.project, updatedAt: a.project.updatedAt }, storedRev: next.rev, selectedId: null };
+    }
     case 'undo': {
       if (!state.past.length) return state;
       const prev = state.past[state.past.length - 1];
@@ -153,62 +174,49 @@ function reducer(state, a) {
   }
 }
 
+export function downloadBackup(project) {
+  download(exportFilename(project, 'buildit.json'), exportProjectJSON(project), 'application/json');
+}
+
 const EditorContext = createContext(null);
 
 export function EditorProvider({ project, onSave, children }) {
   const [state, dispatch] = useReducer(reducer, initial, () => ({ ...initial, project }));
   const toast = useToast();
-  const saveState = useRef({ status: 'saved', savedRev: 0, at: Date.now(), error: null });
-  const listeners = useRef(new Set());
-  const timer = useRef(null);
   const latest = useRef(state);
   latest.current = state;
+  const [saver] = useState(() => createSaver({ save: onSave, getLatest: () => ({ value: latest.current.project, rev: latest.current.rev }) }));
 
-  const notify = () => listeners.current.forEach((fn) => fn());
-
-  const flush = useCallback(async () => {
-    clearTimeout(timer.current);
-    const { project: p, rev } = latest.current;
-    if (rev === saveState.current.savedRev) return;
-    saveState.current = { ...saveState.current, status: 'saving' };
-    notify();
-    try {
-      await onSave(p);
-      saveState.current = { status: latest.current.rev === rev ? 'saved' : 'dirty', savedRev: rev, at: Date.now(), error: null };
-    } catch (err) {
-      const quota = err?.name === 'QuotaExceededError' || /quota/i.test(err?.message || '');
-      saveState.current = { ...saveState.current, status: 'error', error: quota ? 'Storage is full. Remove large images or delete old portfolios.' : 'Couldn’t save. Your changes are kept in this tab.' };
-    }
-    notify();
-  }, [onSave]);
-
-  const flushRef = useRef(flush);
-  flushRef.current = flush;
-
-  // Debounced autosave
+  // Autosave
   useEffect(() => {
-    if (state.rev === 0 || state.rev === saveState.current.savedRev) return;
-    saveState.current = { ...saveState.current, status: 'dirty' };
-    notify();
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => flushRef.current(), 700);
-  }, [state.rev]);
+    if (state.rev === 0) return;
+    if (state.rev === state.storedRev) saver.markSaved();
+    else saver.touch();
+  }, [state.rev, state.storedRev, saver]);
 
-  // Save when leaving
+  // Save when the tab is hidden or closed, and when leaving the editor
   useEffect(() => {
-    const before = (e) => {
-      if (latest.current.rev !== saveState.current.savedRev) {
-        flush();
-        e.preventDefault();
-        e.returnValue = '';
-      }
+    saver.start();
+    const onHide = () => document.visibilityState === 'hidden' && saver.flush();
+    const onUnload = (e) => {
+      if (!saver.isDirty()) return;
+      saver.flush();
+      e.preventDefault();
+      e.returnValue = '';
     };
-    window.addEventListener('beforeunload', before);
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('beforeunload', onUnload);
     return () => {
-      window.removeEventListener('beforeunload', before);
-      flush();
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('beforeunload', onUnload);
+      saver.stop();
+      const { project: p } = latest.current;
+      saver.flush().then((ok) => {
+        if (ok) return;
+        toast.error(`The last changes to “${p.name}” weren’t saved.`, { duration: 60000, action: { label: 'Download backup', onClick: () => downloadBackup(p) } });
+      });
     };
-  }, [flush]);
+  }, [saver, toast]);
 
   const actions = useMemo(
     () => ({
@@ -235,12 +243,15 @@ export function EditorProvider({ project, onSave, children }) {
       duplicate: (id) => dispatch({ type: 'duplicate', id }),
       move: (id, to) => dispatch({ type: 'move', id, to }),
       restore: (project) => dispatch({ type: 'restore', project }),
+      adopt: (project) => dispatch({ type: 'adopt', project }),
       apply: (project) => dispatch({ type: 'apply', project }),
       undo: () => dispatch({ type: 'undo' }),
       redo: () => dispatch({ type: 'redo' }),
-      flush,
+      flush: saver.flush,
+      pauseSaving: saver.pause,
+      resumeSaving: saver.resume,
     }),
-    [flush, toast]
+    [saver, toast]
   );
 
   const value = useMemo(
@@ -250,13 +261,9 @@ export function EditorProvider({ project, onSave, children }) {
       canUndo: state.past.length > 0,
       canRedo: state.future.length > 0,
       selected: state.project?.sections.find((s) => s.id === state.selectedId) || null,
-      saveState,
-      subscribeSave: (fn) => {
-        listeners.current.add(fn);
-        return () => listeners.current.delete(fn);
-      },
+      saver,
     }),
-    [state, actions]
+    [state, actions, saver]
   );
 
   return <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;
@@ -264,4 +271,10 @@ export function EditorProvider({ project, onSave, children }) {
 
 export function useEditor() {
   return useContext(EditorContext);
+}
+
+/** Live save status; only components that use this re-render when it changes. */
+export function useSaveState() {
+  const { saver } = useContext(EditorContext);
+  return useSyncExternalStore(saver.subscribe, saver.getState);
 }

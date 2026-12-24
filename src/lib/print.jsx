@@ -118,7 +118,7 @@ export function printResume(project, doc = 'resume') {
   const cfg = normalizeResume(project.resume);
   const name = buildResume(project).header.name || 'Resume';
   return printElement(<ResumeDocument project={project} doc={doc} print />, {
-    title: `${name} — ${doc === 'letter' ? 'Cover letter' : 'Résumé'}`,
+    title: `${name}, ${doc === 'letter' ? 'Cover letter' : 'Résumé'}`,
     css: resumePrintCss(cfg),
     fontUrls: [RESUME_FONTS[cfg.font]?.url, RESUME_FONTS.serif.url],
     width: 900,

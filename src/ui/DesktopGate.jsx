@@ -48,13 +48,13 @@ export default function DesktopGate({ children }) {
           <LuMonitor aria-hidden="true" className="h-5 w-5 text-ink-700" />
         </div>
         <h1 className="mt-7 font-display text-[2.8rem] leading-[1.02] tracking-[-0.01em]">
-          BuildIt works best on a larger screen.
+          BuildIt needs a larger screen.
         </h1>
         <p className="mt-5 text-[16px] leading-relaxed text-ink-700">
-          Crafting a portfolio and résumé means editing text, arranging sections and comparing layouts side by side — work that needs a laptop or desktop. Please open BuildIt on a screen at least 1024&nbsp;pixels wide.
+          The editor shows your page, its outline and its settings side by side, so it needs a window at least 1024&nbsp;pixels wide. Please open it on a laptop or desktop.
         </p>
         <p className="mt-4 text-[15px] leading-relaxed text-ink-700">
-          The websites you publish are fully responsive, so your visitors get a great experience on any phone.
+          The websites you publish do work on phones.
         </p>
         <button onClick={copy} className="btn btn-lg btn-primary mt-8 w-full sm:w-auto">
           {copied ? <LuCheck className="h-4 w-4" /> : <LuCopy className="h-4 w-4" />}
@@ -62,7 +62,6 @@ export default function DesktopGate({ children }) {
         </button>
       </div>
 
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-600">Free · Private · No account</p>
     </main>
   );
 }

@@ -154,7 +154,7 @@ export function Container({ children, className, narrow }) {
 }
 
 export function Eyebrow({ children, className, section, field = 'eyebrow', placeholder = 'Small label above the heading' }) {
-  const cls = cx('mb-4 block text-[13px] font-semibold uppercase tracking-[0.12em] text-site-accent-text', className);
+  const cls = cx('mb-3 block text-[16px] font-medium text-site-accent-text', className);
   if (section) return <Editable section={section} field={field} as="p" className={cls} placeholder={placeholder}>{children}</Editable>;
   return children ? <p className={cls}>{children}</p> : null;
 }
@@ -217,12 +217,12 @@ export function Img({ src, alt = '', className, label = 'Image', fallback, pos, 
       <span className="px-3 text-center">{text}</span>
     </div>
   );
-  if (src && failed && mode === 'edit') return slot('This image couldn’t be loaded — click to upload it instead');
+  if (src && failed && mode === 'edit') return slot('This image couldn’t be loaded. Click to upload it instead');
   if (src && !failed) return <img {...pick} src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} className={cx('object-cover', className)} style={pos ? { objectPosition: pos } : undefined} />;
   if (src && failed) return fallback || <div aria-hidden="true" className={cx('bg-site-card', className)} />;
-  if (mode === 'edit' && bind?.section && !fallback) return slot(`${label} — click to add one`);
+  if (mode === 'edit' && bind?.section && !fallback) return slot(`${label}: click to add one`);
   if (fallback) return pick.onClick ? <div {...pick} className="contents">{fallback}</div> : fallback;
-  if (mode === 'edit') return slot(`${label} — add one in the panel`);
+  if (mode === 'edit') return slot(`${label}: add one in the panel`);
   return <div aria-hidden="true" className={cx('bg-site-card', className)} />;
 }
 
@@ -232,7 +232,6 @@ export function Cover({ title = '', className }) {
   const short = words.slice(0, 3).join(' ');
   return (
     <div aria-hidden="true" className={cx('relative overflow-hidden bg-site-accent/10', className)}>
-      <div className="absolute inset-0 opacity-[0.5]" style={{ backgroundImage: 'radial-gradient(rgb(var(--s-accent-text) / 0.18) 1px, transparent 1px)', backgroundSize: '14px 14px' }} />
       <div className="absolute inset-x-6 bottom-5 site-heading text-[clamp(1.5rem,3.2vw,2.4rem)] leading-[1.02] text-site-accent-text line-clamp-2">{short}</div>
     </div>
   );

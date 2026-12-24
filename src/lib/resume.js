@@ -19,8 +19,8 @@ export const RESUME_TEMPLATES = {
   modern: { label: 'Modern', note: 'Two columns with a sidebar and accent colour.' },
   compact: { label: 'Compact (ATS)', note: 'Plain, single column. Best for application portals.' },
   executive: { label: 'Executive', note: 'Bold name band, generous spacing.' },
-  minimal: { label: 'Minimal', note: 'Light name, labels in a quiet left column. Lots of air.' },
-  timeline: { label: 'Timeline', note: 'Dates in a left rail with a connecting line — a career at a glance.' },
+  minimal: { label: 'Minimal', note: 'Light name, with section labels in a narrow left column.' },
+  timeline: { label: 'Timeline', note: 'Dates in a left rail with a connecting line.' },
   sidebar: { label: 'Sidebar', note: 'Tinted full-height sidebar for contact and skills; experience gets the room.' },
   elegant: { label: 'Elegant', note: 'Centred serif name, small caps and hairline dividers.' },
 };
@@ -236,17 +236,17 @@ export function resumeToText(project) {
     else if (b.key === 'experience')
       b.items.forEach((x, i) => {
         if (i) out.push('');
-        out.push(`${x.role}${x.company ? ` — ${x.company}` : ''}${x.location ? `, ${x.location}` : ''}`);
+        out.push(`${x.role}${x.company ? `, ${x.company}` : ''}${x.location ? `, ${x.location}` : ''}`);
         if (x.start || x.end) out.push(dateRange(x.start, x.end));
         if (x.prose) out.push(x.prose);
         x.bullets.forEach((bl) => out.push(`• ${bl}`));
       });
-    else if (b.key === 'education') b.items.forEach((e) => out.push(`${e.degree}${e.school ? ` — ${e.school}` : ''}${e.start || e.end ? ` (${dateRange(e.start, e.end)})` : ''}${e.details ? `. ${e.details}` : ''}`));
+    else if (b.key === 'education') b.items.forEach((e) => out.push(`${e.degree}${e.school ? `, ${e.school}` : ''}${e.start || e.end ? ` (${dateRange(e.start, e.end)})` : ''}${e.details ? `. ${e.details}` : ''}`));
     else if (b.key === 'skills') b.items.forEach((g) => out.push(`${g.group ? `${g.group}: ` : ''}${g.names.join(', ')}`));
-    else if (b.key === 'projects') b.items.forEach((x) => out.push(`${x.title}${x.year ? ` (${x.year})` : ''}${x.description ? ` — ${x.description}` : ''}${x.liveUrl ? ` ${x.liveUrl}` : ''}`));
-    else if (b.key === 'achievements') b.items.forEach((a) => out.push(`${a.title}${a.issuer ? ` — ${a.issuer}` : ''}${a.date ? ` (${a.date})` : ''}`));
-    else if (b.key === 'publications') b.items.forEach((a) => out.push(`${a.title}${a.tag ? ` — ${a.tag}` : ''}${a.date ? ` (${a.date})` : ''}`));
-    else if (b.key === 'services') b.items.forEach((a) => out.push(`${a.title}${a.description ? ` — ${a.description}` : ''}`));
+    else if (b.key === 'projects') b.items.forEach((x) => out.push(`${x.title}${x.year ? ` (${x.year})` : ''}${x.description ? `: ${x.description}` : ''}${x.liveUrl ? ` ${x.liveUrl}` : ''}`));
+    else if (b.key === 'achievements') b.items.forEach((a) => out.push(`${a.title}${a.issuer ? `, ${a.issuer}` : ''}${a.date ? ` (${a.date})` : ''}`));
+    else if (b.key === 'publications') b.items.forEach((a) => out.push(`${a.title}${a.tag ? `, ${a.tag}` : ''}${a.date ? ` (${a.date})` : ''}`));
+    else if (b.key === 'services') b.items.forEach((a) => out.push(`${a.title}${a.description ? `: ${a.description}` : ''}`));
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }
@@ -261,15 +261,15 @@ export function resumeToMarkdown(project) {
     if (b.key === 'summary') out.push(b.text);
     else if (b.key === 'experience')
       b.items.forEach((x) => {
-        out.push(`### ${x.role}${x.company ? ` — ${x.company}` : ''}`, `*${[dateRange(x.start, x.end), x.location].filter(Boolean).join(' · ')}*`, '');
+        out.push(`### ${x.role}${x.company ? `, ${x.company}` : ''}`, `*${[dateRange(x.start, x.end), x.location].filter(Boolean).join(' · ')}*`, '');
         if (x.prose) out.push(x.prose, '');
         x.bullets.forEach((bl) => out.push(`- ${bl}`));
         out.push('');
       });
     else if (b.key === 'skills') b.items.forEach((g) => out.push(`- ${g.group ? `**${g.group}:** ` : ''}${g.names.join(', ')}`));
-    else if (b.key === 'education') b.items.forEach((e) => out.push(`- **${e.degree}**, ${e.school}${e.start || e.end ? ` (${dateRange(e.start, e.end)})` : ''}${e.details ? ` — ${e.details}` : ''}`));
-    else if (b.key === 'projects') b.items.forEach((x) => out.push(`- **${x.liveUrl ? `[${x.title}](${x.liveUrl})` : x.title}**${x.description ? ` — ${x.description}` : ''}`));
-    else b.items.forEach((a) => out.push(`- **${a.title}**${a.issuer || a.tag ? ` — ${a.issuer || a.tag}` : ''}${a.date ? ` (${a.date})` : ''}`));
+    else if (b.key === 'education') b.items.forEach((e) => out.push(`- **${e.degree}**, ${e.school}${e.start || e.end ? ` (${dateRange(e.start, e.end)})` : ''}${e.details ? `. ${e.details}` : ''}`));
+    else if (b.key === 'projects') b.items.forEach((x) => out.push(`- **${x.liveUrl ? `[${x.title}](${x.liveUrl})` : x.title}**${x.description ? `: ${x.description}` : ''}`));
+    else b.items.forEach((a) => out.push(`- **${a.title}**${a.issuer || a.tag ? `, ${a.issuer || a.tag}` : ''}${a.date ? ` (${a.date})` : ''}`));
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }
@@ -278,17 +278,17 @@ export function resumeToMarkdown(project) {
 export function resumeTips(project, pages) {
   const { header, blocks, cfg } = buildResume(project);
   const tips = [];
-  if (!header.name) tips.push('Add a Profile section with your name — it becomes the résumé header.');
+  if (!header.name) tips.push('Add a Profile section with your name. It becomes the résumé header.');
   if (!header.email && !header.phone) tips.push('Add an email or phone number so recruiters can reach you.');
   const exp = blocks.find((b) => b.key === 'experience');
   if (!exp) tips.push('No experience yet. Add an Experience section (it can be hidden on the website).');
   exp?.items.forEach((x) => {
     if (!x.start && !x.end) tips.push(`“${x.role || 'A role'}” has no dates.`);
-    if (!x.bullets.length && (x.prose || '').length > 280) tips.push(`“${x.role}” is one long paragraph — bullet points (start lines with “- ”) are easier to skim.`);
+    if (!x.bullets.length && (x.prose || '').length > 280) tips.push(`“${x.role}” is one long paragraph. Bullet points (start lines with “- ”) are easier to skim.`);
   });
   const sum = blocks.find((b) => b.key === 'summary');
   if (sum && sum.text.length > 600) tips.push('The summary is long. Aim for 2–4 sentences.');
-  if (pages > 2) tips.push(`It runs to ${pages} pages. Most recruiters expect one or two — try Compact density or fewer projects.`);
+  if (pages > 2) tips.push(`It runs to ${pages} pages. Most recruiters expect one or two. Try Compact density or fewer projects.`);
   if (cfg.template !== 'compact' && cfg.showPhoto) tips.push('Photos are expected in some countries but discouraged in others (e.g. US, UK). Check local norms.');
   return tips;
 }
@@ -315,7 +315,7 @@ export function draftLetter(project) {
   if (exp) {
     const wins = (exp.bullets || []).slice(0, 2).map((b) => lowerFirst(trimEnd(b)));
     const where = `In my ${/present/i.test(exp.end || '') ? 'current' : 'most recent'} role as ${exp.role}${exp.company ? ` at ${exp.company}` : ''}`;
-    paras.push(wins.length ? `${where}, my work has included: ${wins.join('; ')}.` : `${where}, [describe one result you’re proud of — with a number if you can].`);
+    paras.push(wins.length ? `${where}, my work has included: ${wins.join('; ')}.` : `${where}, [describe one result you’re proud of, with a number if you can].`);
   }
   paras.push(
     `${skills.length ? `I bring strengths in ${andList(skills)}, and I’d welcome the chance to put them to work at ${company}.` : `I’d welcome the chance to contribute at ${company}.`} [Add one sentence on why this company or team in particular.]`

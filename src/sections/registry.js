@@ -45,7 +45,7 @@ export const SECTIONS = {
       { value: 'cover', label: 'Full-bleed image' },
     ],
     fields: [
-      { key: 'eyebrow', label: 'Eyebrow', type: 'text', placeholder: 'e.g. Available for freelance — Spring 2027' },
+      { key: 'eyebrow', label: 'Eyebrow', type: 'text', placeholder: 'e.g. Available for freelance work' },
       { key: 'title', label: 'Headline', type: 'textarea', rows: 2, placeholder: 'What you do, in one sentence' },
       { key: 'subtitle', label: 'Supporting text', type: 'textarea', rows: 3 },
       ...cta('primary', 'Primary'),
@@ -54,9 +54,9 @@ export const SECTIONS = {
       { key: 'imageAlt', label: 'Image description (alt text)', type: 'text', placeholder: 'Describe the image for screen readers' },
     ],
     defaults: () => ({
-      eyebrow: 'Product designer · Lisbon',
-      title: 'I design calm, useful software for complicated work.',
-      subtitle: 'Eight years shaping tools for finance, health and logistics teams — from first sketch to shipped product.',
+      eyebrow: 'Product designer in Lisbon',
+      title: 'I design software for finance, health and logistics teams.',
+      subtitle: 'I’ve worked on specialist tools for eight years, from early research to release.',
       primaryLabel: 'See selected work',
       primaryHref: '#work',
       secondaryLabel: 'Get in touch',
@@ -202,8 +202,8 @@ export const SECTIONS = {
       title: 'Selected work',
       subtitle: '',
       items: [
-        { id: uid(), title: 'Ledger — reconciliation for finance teams', description: 'Redesigned month-end close for a 40-person finance org. Cut reconciliation time from four days to one.', year: '2026', role: 'Lead designer', image: '', imageAlt: '', tags: ['Fintech', 'Web app'], liveUrl: '', repoUrl: '' },
-        { id: uid(), title: 'Ward — nurse handover on iPad', description: 'A shift-handover tool used across 12 hospital wards, designed with nurses on night shifts.', year: '2025', role: 'Product designer', image: '', imageAlt: '', tags: ['Health', 'iPad'], liveUrl: '', repoUrl: '' },
+        { id: uid(), title: 'Ledger, reconciliation for finance teams', description: 'Redesigned month-end close for a 40-person finance org. Cut reconciliation time from four days to one.', year: '2026', role: 'Lead designer', image: '', imageAlt: '', tags: ['Fintech', 'Web app'], liveUrl: '', repoUrl: '' },
+        { id: uid(), title: 'Ward, nurse handover on iPad', description: 'A shift-handover tool used across 12 hospital wards, designed with nurses on night shifts.', year: '2025', role: 'Product designer', image: '', imageAlt: '', tags: ['Health', 'iPad'], liveUrl: '', repoUrl: '' },
       ],
     }),
   },
@@ -274,7 +274,7 @@ export const SECTIONS = {
     variants: [{ value: 'vertical', label: 'Vertical' }, { value: 'horizontal', label: 'Horizontal' }],
     fields: [
       ...heading('Milestones'),
-      { key: 'items', label: 'Milestones', type: 'list', itemLabel: (i) => [i.date, i.title].filter(Boolean).join(' — ') || 'Milestone', newItem: () => ({ id: uid(), date: '', title: 'Milestone', description: '' }), itemFields: [
+      { key: 'items', label: 'Milestones', type: 'list', itemLabel: (i) => [i.date, i.title].filter(Boolean).join(', ') || 'Milestone', newItem: () => ({ id: uid(), date: '', title: 'Milestone', description: '' }), itemFields: [
         { key: 'date', label: 'Date', type: 'text' },
         { key: 'title', label: 'Title', type: 'text' },
         { key: 'description', label: 'Description', type: 'textarea', rows: 2 },
@@ -375,7 +375,7 @@ export const SECTIONS = {
       subtitle: '',
       items: [
         { id: uid(), quote: 'Rare combination of taste and rigour. Our support tickets dropped by a third within a month of launch.', name: 'Priya Natarajan', role: 'VP Product, Northwind', avatar: '' },
-        { id: uid(), quote: 'Made the nurses feel heard — and it shows in the product.', name: 'Tomás Ferreira', role: 'Head of Nursing IT, Fabrikam', avatar: '' },
+        { id: uid(), quote: 'She spent two weeks on the wards before designing anything. The nurses noticed.', name: 'Tomás Ferreira', role: 'Head of Nursing IT, Fabrikam', avatar: '' },
       ],
     }),
   },
@@ -427,7 +427,7 @@ export const SECTIONS = {
       eyebrow: '',
       title: 'Recognition',
       subtitle: '',
-      items: [{ id: uid(), title: 'Shortlist — Product Design', issuer: 'European Design Awards', date: '2025', description: '', url: '' }],
+      items: [{ id: uid(), title: 'Shortlist, Product Design', issuer: 'European Design Awards', date: '2025', description: '', url: '' }],
     }),
   },
 
@@ -578,7 +578,7 @@ export const SECTIONS = {
       subtitle: '',
       items: [
         { id: uid(), question: 'What does a typical project look like?', answer: 'Most start with a one-week discovery, followed by 4–8 weeks of design in close collaboration with your engineers.' },
-        { id: uid(), question: 'Do you work with agencies?', answer: 'Yes — as a contractor on longer engagements.' },
+        { id: uid(), question: 'Do you work with agencies?', answer: 'Yes, as a contractor on longer engagements.' },
       ],
     }),
   },
@@ -640,7 +640,7 @@ export const SECTIONS = {
       { key: 'items', label: 'Links', type: 'list', itemLabel: (i) => SOCIAL_PLATFORMS[i.platform]?.label || 'Link', newItem: () => ({ id: uid(), platform: 'website', url: '', label: '' }), itemFields: [
         { key: 'url', label: 'URL', type: 'url', placeholder: 'Paste a profile link', autodetect: 'platform' },
         { key: 'platform', label: 'Platform', type: 'select', options: opts(SOCIAL_PLATFORMS) },
-        { key: 'label', label: 'Custom label', type: 'text', placeholder: 'Optional — e.g. @handle' },
+        { key: 'label', label: 'Custom label', type: 'text', placeholder: 'Optional, e.g. @handle' },
       ] },
     ],
     defaults: () => ({
@@ -680,7 +680,7 @@ export const SECTIONS = {
     variants: [{ value: 'split', label: 'Map + details' }, { value: 'wide', label: 'Wide map' }],
     fields: [
       { key: 'title', label: 'Heading', type: 'text' },
-      { key: 'address', label: 'Address or place', type: 'text', hint: 'Anything Google Maps can find — a city is fine if you’d rather not share an address.' },
+      { key: 'address', label: 'Address or place', type: 'text', hint: 'Anything Google Maps can find. A city is fine if you’d rather not share an address.' },
       { key: 'note', label: 'Details', type: 'textarea', rows: 3, placeholder: 'Opening hours, directions, time zone…' },
       { key: 'zoom', label: 'Zoom', type: 'range', min: 3, max: 18, step: 1 },
     ],
@@ -690,7 +690,7 @@ export const SECTIONS = {
   team: {
     label: 'Team',
     category: 'business',
-    description: 'People you work with — for studios and collectives.',
+    description: 'People you work with, for studios and collectives.',
     anchor: 'team',
     navDefault: false,
     variants: [{ value: 'grid', label: 'Grid' }],
@@ -824,6 +824,6 @@ export function normalizeSection(section) {
 /** The label shown in navigation / layers for a section instance. */
 export function sectionLabel(section) {
   const def = SECTIONS[section.type];
-  const t = section.data?.title;
+  const t = section.type === 'personal_info' ? '' : section.data?.title; // there, “title” is the person's role
   return (typeof t === 'string' && t.trim() && t.length < 40 ? t.trim() : null) || def?.label || section.type;
 }

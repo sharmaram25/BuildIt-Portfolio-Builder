@@ -1,4 +1,6 @@
 /** @type {import('tailwindcss').Config} */
+const EASE = 'cubic-bezier(.22,.8,.24,1)';
+const EXIT = '160ms cubic-bezier(.4,0,.8,.4)'; // matches EXIT_MS in ui/usePresence.js
 const site = (v) => `rgb(var(${v}) / <alpha-value>)`;
 
 export default {
@@ -6,9 +8,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        // App chrome — warm paper & ink. Every pairing used is >= 4.5:1.
-        paper: { DEFAULT: '#f6f4ef', 50: '#fbfaf7', 100: '#f6f4ef', 200: '#ece8df', 300: '#ddd7ca' },
-        ink: { DEFAULT: '#16140f', 900: '#16140f', 800: '#2a2620', 700: '#3d3830', 600: '#57514a', 500: '#6b645a', 400: '#8f877b', 300: '#b9b1a4' },
+        // App chrome: neutral greys and one accent. Every text pairing used is >= 4.5:1 (scripts/check-chrome.mjs).
+        paper: { DEFAULT: '#f4f4f4', 50: '#fafafa', 100: '#f4f4f4', 200: '#e9e9e9', 300: '#d6d6d6' },
+        ink: { DEFAULT: '#141414', 900: '#141414', 800: '#282828', 700: '#3b3b3b', 600: '#535353', 500: '#636363', 400: '#8a8a8a', 300: '#b5b5b5' },
         flame: { DEFAULT: '#c2410c', 50: '#fdf3ee', 100: '#fbe3d6', 600: '#c2410c', 700: '#a3360a', 800: '#7c2a08' },
         // Published-site semantic tokens (driven by lib/theme.js)
         site: {
@@ -24,7 +26,7 @@ export default {
       },
       fontFamily: {
         sans: ['Geist', 'Inter', 'system-ui', 'sans-serif'],
-        display: ['Fraunces', 'Georgia', 'serif'],
+        display: ['Archivo', 'Geist', 'system-ui', 'sans-serif'],
         mono: ['"Geist Mono"', 'ui-monospace', 'monospace'],
         heading: 'var(--font-heading)',
         body: 'var(--font-body)',
@@ -43,14 +45,31 @@ export default {
         pop: '0 2px 4px rgba(22,20,15,0.06), 0 24px 48px -16px rgba(22,20,15,0.28)',
       },
       keyframes: {
-        'fade-up': { from: { opacity: 0, transform: 'translateY(6px)' }, to: { opacity: 1, transform: 'none' } },
+        'fade-up': { from: { opacity: 0, transform: 'translateY(8px)' }, to: { opacity: 1, transform: 'none' } },
+        'fade-down': { from: { opacity: 1, transform: 'none' }, to: { opacity: 0, transform: 'translateY(8px)' } },
         'fade-in': { from: { opacity: 0 }, to: { opacity: 1 } },
-        'scale-in': { from: { opacity: 0, transform: 'scale(0.97)' }, to: { opacity: 1, transform: 'none' } },
+        'fade-out': { from: { opacity: 1 }, to: { opacity: 0 } },
+        'scale-in': { from: { opacity: 0, transform: 'translateY(6px) scale(0.975)' }, to: { opacity: 1, transform: 'none' } },
+        'scale-out': { from: { opacity: 1, transform: 'none' }, to: { opacity: 0, transform: 'scale(0.985)' } },
+        'panel-in': { from: { opacity: 0, transform: 'translateX(-10px)' }, to: { opacity: 1, transform: 'none' } },
+        'collapse-in': { from: { opacity: 0, gridTemplateRows: '0fr' }, to: { opacity: 1, gridTemplateRows: '1fr' } },
+        'collapse-out': { from: { opacity: 1, gridTemplateRows: '1fr' }, to: { opacity: 0, gridTemplateRows: '0fr' } },
+        pop: { from: { opacity: 0, transform: 'scale(0.4)' }, to: { opacity: 1, transform: 'none' } },
       },
+      // One curve everywhere: quick to respond, soft to settle. Leaving is faster than arriving.
+      transitionTimingFunction: { DEFAULT: EASE },
+      transitionDuration: { DEFAULT: '180ms', move: '320ms', slow: '520ms' },
       animation: {
-        'fade-up': 'fade-up 220ms cubic-bezier(.2,.8,.2,1) both',
-        'fade-in': 'fade-in 180ms ease-out both',
-        'scale-in': 'scale-in 180ms cubic-bezier(.2,.8,.2,1) both',
+        'fade-up': `fade-up 360ms ${EASE} both`,
+        'fade-down': `fade-down ${EXIT} both`,
+        'fade-in': `fade-in 260ms ${EASE} both`,
+        'fade-out': `fade-out ${EXIT} both`,
+        'scale-in': `scale-in 280ms ${EASE} both`,
+        'scale-out': `scale-out ${EXIT} both`,
+        'panel-in': `panel-in 300ms ${EASE} both`,
+        'collapse-in': `collapse-in 300ms ${EASE} both`,
+        'collapse-out': `collapse-out 200ms ${EASE} both`,
+        pop: `pop 320ms ${EASE} both`,
       },
     },
   },

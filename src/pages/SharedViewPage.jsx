@@ -17,21 +17,21 @@ export default function SharedViewPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const load = () => {
+    const load = (toTop) => {
       const payload = window.location.hash.slice(1);
       decodeProject(payload)
         .then((raw) => {
           const project = normalizeProject(raw);
           setState({ status: 'ok', project });
           document.title = project.settings?.seo?.title || siteName(project);
-          window.scrollTo(0, 0);
+          if (toTop) window.scrollTo({ top: 0, behavior: 'instant' });
         })
         .catch((e) => setState({ status: 'error', message: e.message }));
     };
     load();
     // Pasting a different share link into the same tab only changes the fragment
     // (in-page anchors such as #contact also change it, so only react to real payloads)
-    const onHash = () => /^[zj][\w-]{40,}$/.test(window.location.hash.slice(1)) && load();
+    const onHash = () => /^[zj][\w-]{40,}$/.test(window.location.hash.slice(1)) && load(true);
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -47,7 +47,7 @@ export default function SharedViewPage() {
       <div className="flex h-screen items-center justify-center bg-paper p-8 text-center">
         <div className="max-w-md">
           <p className="font-display text-4xl text-ink">This link didn’t open.</p>
-          <p className="mt-3 text-ink-600">{state.message} Links can break if they’re cut off when pasted — ask the sender for the full link.</p>
+          <p className="mt-3 text-ink-600">{state.message} Links can break if they’re cut off when pasted. Ask the sender for the full link.</p>
           <Link to="/" className="btn btn-md btn-primary mt-6">Go to BuildIt</Link>
         </div>
       </div>
@@ -55,9 +55,13 @@ export default function SharedViewPage() {
   }
 
   const saveCopy = async () => {
-    const p = await importProjectObject(project, `${siteName(project)} (shared copy)`);
-    toast.success('Saved to My work');
-    navigate(`/editor/${p.id}`);
+    try {
+      const p = await importProjectObject(project, `${siteName(project)} (shared copy)`);
+      toast.success('Saved to My work');
+      navigate(`/editor/${p.id}`);
+    } catch {
+      toast.error('Couldn’t save a copy. This browser’s storage may be full or turned off.');
+    }
   };
 
   return (

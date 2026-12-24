@@ -261,7 +261,7 @@ function Bullet({ x, i, text }) {
         elRef={el}
         value={text}
         className="resume-editable"
-        placeholder="Start with a verb and a result — e.g. Cut onboarding time 40%"
+        placeholder="Start with a verb and a result, e.g. Cut onboarding time 40%"
         onChange={(v) => write(setBullet(x.description, i, v))}
         onEnter={(e, node) => {
           const at = caretOffset(node);
@@ -461,7 +461,7 @@ const Name = ({ h, style, as = 'h1' }) => <T as={as} keep bind={h.sectionId ? { 
 const Headline = ({ h, className, style }) => {
   const showEmpty = useShowEmpty();
   if (!h.headline && !showEmpty) return null;
-  return <T as="p" className={cx('block', className)} style={style} bind={{ k: 'resume', field: 'headline' }} value={h.headline} placeholder="Headline for this version — e.g. Senior Product Designer" />;
+  return <T as="p" className={cx('block', className)} style={style} bind={{ k: 'resume', field: 'headline' }} value={h.headline} placeholder="Headline for this version, e.g. Senior Product Designer" />;
 };
 const BlockTitle = ({ b }) => <T bind={{ k: 'blockTitle', key: b.key }} value={b.title} keep placeholder="Heading" />;
 

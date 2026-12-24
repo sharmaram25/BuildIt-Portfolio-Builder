@@ -138,7 +138,7 @@ export function SocialLinks({ section }) {
                   )}
                 >
                   <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
-                  {iconsOnly ? <span className="sr-only">{text}</span> : <span className="font-medium">{text}{missing && ' — add URL'}</span>}
+                  {iconsOnly ? <span className="sr-only">{text}</span> : <span className="font-medium">{text}{missing && ' (add a URL)'}</span>}
                   {!iconsOnly && !missing && <span aria-hidden="true" className="ml-auto text-site-muted">↗</span>}
                 </ExtLink>
               </Item>

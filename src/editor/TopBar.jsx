@@ -1,21 +1,22 @@
 import { useEffect, useState, useReducer } from 'react';
-import { Link } from 'react-router-dom';
-import { LuUndo2, LuRedo2, LuMonitor, LuTablet, LuSmartphone, LuEye, LuKeyboard, LuCloudOff, LuCheck, LuGlobe, LuFileText } from 'react-icons/lu';
-import { useEditor } from '../store/editor';
-import { LogoMark, Segmented, Spinner, mod } from '../ui';
+import { Link, useNavigate } from 'react-router-dom';
+import { LuUndo2, LuRedo2, LuMonitor, LuTablet, LuSmartphone, LuEye, LuKeyboard, LuCloudOff, LuCheck, LuPause, LuGlobe, LuFileText } from 'react-icons/lu';
+import { useEditor, useSaveState, downloadBackup } from '../store/editor';
+import { LogoMark, Modal, Segmented, Spinner, mod } from '../ui';
 import { relativeTime, cx } from '../lib/utils';
 
 function SaveStatus() {
-  const { saveState, subscribeSave } = useEditor();
+  const s = useSaveState();
   const [, force] = useReducer((x) => x + 1, 0);
-  useEffect(() => subscribeSave(force), [subscribeSave]);
   useEffect(() => {
     const t = setInterval(force, 20000);
     return () => clearInterval(t);
   }, []);
-  const s = saveState.current;
+  if (s.status === 'paused') {
+    return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-amber-800"><LuPause aria-hidden="true" className="h-3.5 w-3.5" /> Saving paused</span>;
+  }
   if (s.status === 'error') {
-    return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-red-700" title={s.error}><LuCloudOff className="h-3.5 w-3.5" /> Not saved</span>;
+    return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-red-700" title={s.error}><LuCloudOff aria-hidden="true" className="h-3.5 w-3.5" /> Not saved</span>;
   }
   if (s.status === 'saving' || s.status === 'dirty') {
     return <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-600"><Spinner className="h-3 w-3" /> Saving…</span>;
@@ -50,15 +51,51 @@ function NameInput() {
   );
 }
 
+/** Back to My work, but never by quietly dropping edits that couldn't be stored. */
+function HomeLink() {
+  const { project, actions, saver } = useEditor();
+  const navigate = useNavigate();
+  const [stuck, setStuck] = useState(false);
+  return (
+    <>
+      <Link
+        to="/projects"
+        className="flex h-9 items-center gap-2 rounded-lg pl-1 pr-2 hover:bg-ink/[0.05]"
+        title="Back to My work"
+        onClick={async (e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || !saver.isDirty()) return;
+          e.preventDefault();
+          if (await actions.flush()) navigate('/projects');
+          else setStuck(true);
+        }}
+      >
+        <LogoMark className="h-7 w-7" />
+        <span className="sr-only">Back to My work</span>
+      </Link>
+      <Modal
+        open={stuck}
+        onClose={() => setStuck(false)}
+        title="Your latest changes aren’t saved"
+        description="If you leave now they’ll be lost. Download a backup first and you can import it from My work."
+        size="sm"
+        footer={
+          <>
+            <button className="btn btn-md btn-ghost mr-auto text-red-700" onClick={() => navigate('/projects')}>Leave anyway</button>
+            <button className="btn btn-md btn-secondary" onClick={() => setStuck(false)}>Stay</button>
+            <button className="btn btn-md btn-primary" data-autofocus onClick={() => downloadBackup(project)}>Download backup</button>
+          </>
+        }
+      />
+    </>
+  );
+}
+
 export default function TopBar({ mode, setMode, device, setDevice, onExport, onShortcuts, onPalette, onPreview }) {
   const { actions, canUndo, canRedo } = useEditor();
   return (
     <header className="relative z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-ink/10 bg-white px-3">
       <div className="flex min-w-0 items-center gap-1.5">
-        <Link to="/projects" className="flex h-9 items-center gap-2 rounded-lg pl-1 pr-2 hover:bg-ink/[0.05]" title="Back to My work">
-          <LogoMark className="h-7 w-7" />
-          <span className="sr-only">Back to My work</span>
-        </Link>
+        <HomeLink />
         <span className="text-ink-300" aria-hidden="true">/</span>
         <NameInput />
         <div className="ml-1 hidden lg:block"><SaveStatus /></div>
@@ -83,8 +120,8 @@ export default function TopBar({ mode, setMode, device, setDevice, onExport, onS
             className="hidden w-[112px] xl:inline-flex"
             options={[
               { value: 'desktop', label: '', icon: LuMonitor, title: 'Desktop (1)' },
-              { value: 'tablet', label: '', icon: LuTablet, title: 'Tablet — 834px (2)' },
-              { value: 'mobile', label: '', icon: LuSmartphone, title: 'Phone — 390px (3)' },
+              { value: 'tablet', label: '', icon: LuTablet, title: 'Tablet, 834px (2)' },
+              { value: 'mobile', label: '', icon: LuSmartphone, title: 'Phone, 390px (3)' },
             ]}
           />
         )}

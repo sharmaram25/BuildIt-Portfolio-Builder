@@ -4,8 +4,8 @@ import { LuUpload, LuTrash2, LuChevronDown, LuGripVertical, LuCopy, LuPlus, LuLi
 import { processImage } from '../lib/media';
 import { detectPlatform } from '../sections/icons';
 import { useToast } from '../store/toast';
-import { Toggle, Spinner } from '../ui';
-import { cx, uid, bytes, href } from '../lib/utils';
+import { Collapse, Toggle, Spinner } from '../ui';
+import { cx, uid, bytes, href, scrollBehavior } from '../lib/utils';
 
 function validate(field, value) {
   const v = typeof value === 'string' ? value.trim() : '';
@@ -63,7 +63,7 @@ function FocalPicker({ src, pos, onPos }) {
       <div
         role="slider"
         tabIndex={0}
-        aria-label="Focal point — click the part of the image that must stay visible"
+        aria-label="Focal point. Click the part of the image that must stay visible"
         aria-valuetext={`${x}% across, ${y}% down`}
         onClick={set}
         onKeyDown={nudge}
@@ -332,7 +332,7 @@ function ListItem({ field, item, index, total, onChange, onRemove, onDuplicate, 
           <LuChevronDown aria-hidden="true" className={cx('ml-auto h-4 w-4 shrink-0 text-ink-500 transition-transform', open && 'rotate-180')} />
         </button>
       </div>
-      {open && (
+      <Collapse open={open}>
         <div className="space-y-4 border-t border-ink/10 px-3 pb-3 pt-3">
           {field.itemFields.map((sub) => (
             <Field
@@ -349,7 +349,7 @@ function ListItem({ field, item, index, total, onChange, onRemove, onDuplicate, 
             <button type="button" onClick={onRemove} className="btn btn-sm btn-ghost text-red-700 hover:bg-red-50 hover:text-red-800" disabled={total <= 0}><LuTrash2 className="h-3.5 w-3.5" /> Remove</button>
           </div>
         </div>
-      )}
+      </Collapse>
     </div>
   );
 }
@@ -361,7 +361,7 @@ export function ListField({ field, value, onChange, focus }) {
   useEffect(() => {
     if (!focus || !value.some((it) => it.id === focus.id)) return;
     setOpenId(focus.id);
-    requestAnimationFrame(() => box.current?.querySelector(`[data-item-id="${focus.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    requestAnimationFrame(() => box.current?.querySelector(`[data-item-id="${focus.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() }));
   }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
   // ids are guaranteed by the registry; fall back to a deterministic key just in case
   const items = value.map((it, i) => (it.id ? it : { ...it, id: `idx-${i}` }));
@@ -429,7 +429,7 @@ export function ListField({ field, value, onChange, focus }) {
       </DragDropContext>
       {!items.length && (
         <button type="button" onClick={add} className="w-full rounded-lg border border-dashed border-ink/20 py-4 text-[12.5px] text-ink-600 hover:border-ink/40 hover:text-ink">
-          No items yet — add one
+          No items yet. Add one
         </button>
       )}
       {field.hint && <p className="field-hint">{field.hint}</p>}

@@ -6,6 +6,8 @@ import { SECTIONS, sectionLabel, getDef } from '../sections/registry';
 import { ACCENTS, FONT_PAIRS } from '../lib/theme';
 import { RESUME_TEMPLATES } from '../lib/resume';
 import { cx } from '../lib/utils';
+import { useDialog } from '../ui/useDialog';
+import { usePresence } from '../ui/usePresence';
 
 /** Simple subsequence fuzzy score: higher is better, -1 = no match. */
 function score(text, q) {
@@ -22,11 +24,13 @@ function score(text, q) {
   return 10;
 }
 
-export default function CommandPalette({ open, onClose, mode, setMode, setPanel, setDevice, onExport, onFind, onCopy, onPaste, onPreview, onPrint }) {
+export default function CommandPalette({ run: runTool, open, onClose, mode, setMode, setPanel, setDevice, onExport, onFind, onCopy, onPaste, onPreview, onPrint }) {
   const { project, actions } = useEditor();
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const listRef = useRef(null);
+  const dialog = useDialog(open, onClose);
+  const { mounted, closing } = usePresence(open);
 
   useEffect(() => {
     if (open) {
@@ -40,6 +44,9 @@ export default function CommandPalette({ open, onClose, mode, setMode, setPanel,
     const add = (group, label, run, hint) => c.push({ group, label, run, hint });
     project.sections.forEach((s) => add('Go to section', `${sectionLabel(s)}`, () => actions.select(s.id), getDef(s.type)?.label));
     Object.entries(SECTIONS).forEach(([type, d]) => add('Add section', `Add ${d.label}`, () => actions.add(type), d.description));
+    add('Write', 'Fill in my details', () => runTool({ do: 'details' }), 'Name, headline and contact');
+    add('Write', 'Write a strong experience line', () => runTool({ do: 'line' }));
+    add('Write', 'Review my writing', () => { setMode('resume'); runTool({ do: 'tab', tab: 'review' }); });
     add('Editor', mode === 'resume' ? 'Switch to website' : 'Switch to résumé', () => setMode(mode === 'resume' ? 'site' : 'resume'), 'R');
     add('Editor', 'Publish & export…', onExport);
     add('Editor', 'Find & replace…', onFind, 'Ctrl ⇧ F');
@@ -66,7 +73,7 @@ export default function CommandPalette({ open, onClose, mode, setMode, setPanel,
     add('Résumé', 'Download résumé PDF', () => onPrint('resume'));
     add('Résumé', 'Download cover letter PDF', () => onPrint('letter'));
     return c;
-  }, [project, mode, actions, setMode, setPanel, setDevice, onExport, onFind, onCopy, onPaste, onPreview, onPrint]);
+  }, [project, mode, actions, setMode, setPanel, setDevice, onExport, onFind, onCopy, onPaste, onPreview, onPrint, runTool]);
 
   const query = q.trim().toLowerCase();
   const results = useMemo(() => {
@@ -84,7 +91,7 @@ export default function CommandPalette({ open, onClose, mode, setMode, setPanel,
     listRef.current?.querySelector(`[data-idx="${active}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [active]);
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   const run = (cmd) => {
     onClose();
@@ -101,26 +108,27 @@ export default function CommandPalette({ open, onClose, mode, setMode, setPanel,
     } else if (e.key === 'Enter' && results[active]) {
       e.preventDefault();
       run(results[active]);
-    } else if (e.key === 'Escape') onClose();
+    }
   };
 
   let lastGroup = null;
   return createPortal(
-    <div className="fixed inset-0 z-[95] flex items-start justify-center px-4 pt-[12vh]" onKeyDown={onKey}>
-      <div className="absolute inset-0 animate-fade-in bg-ink/30" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label="Command palette" className="relative w-full max-w-xl animate-scale-in overflow-hidden rounded-2xl bg-white shadow-pop ring-1 ring-ink/10">
+    <div className="fixed inset-0 z-[95] flex items-start justify-center px-4 pt-[12vh]" onKeyDown={onKey} inert={closing}>
+      <div className={cx('absolute inset-0 bg-ink/30', closing ? 'animate-fade-out' : 'animate-fade-in')} onClick={onClose} />
+      <div ref={dialog} tabIndex={-1} role={closing ? undefined : 'dialog'} aria-modal="true" aria-label="Command palette" className={cx('outline-none relative w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-pop ring-1 ring-ink/10', closing ? 'animate-scale-out' : 'animate-scale-in')}>
         <div className="flex items-center gap-3 border-b border-ink/10 px-4">
           <LuSearch aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-500" />
           <input
-            autoFocus
+            data-autofocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search sections, actions, themes…"
             className="h-14 w-full bg-transparent text-[15px] text-ink placeholder:text-ink-500 focus:outline-none"
             role="combobox"
+            aria-label="Search actions"
             aria-expanded="true"
             aria-controls="palette-list"
-            aria-activedescendant={`cmd-${active}`}
+            aria-activedescendant={results.length ? `cmd-${active}` : undefined}
           />
           <kbd className="kbd shrink-0">Esc</kbd>
         </div>
@@ -130,11 +138,12 @@ export default function CommandPalette({ open, onClose, mode, setMode, setPanel,
             lastGroup = c.group;
             return (
               <li key={`${c.group}-${c.label}-${i}`} role="presentation">
-                {header && <p className="eyebrow px-2.5 pb-1 pt-2.5">{header}</p>}
+                {header && <p className="group-label px-2.5 pb-1 pt-2.5">{header}</p>}
                 <button
                   id={`cmd-${i}`}
                   data-idx={i}
                   role="option"
+                  tabIndex={-1}
                   aria-selected={i === active}
                   onMouseMove={() => setActive(i)}
                   onClick={() => run(c)}

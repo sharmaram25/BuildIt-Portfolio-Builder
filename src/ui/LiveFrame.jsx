@@ -3,6 +3,7 @@ import Frame from '../editor/Frame';
 import SiteRenderer from '../sections/SiteRenderer';
 import { buildTokens } from '../lib/theme';
 import { useThemeFonts } from './index';
+import { scrollBehavior } from '../lib/utils';
 
 /**
  * Renders a portfolio inside a real iframe viewport of `width`px (so mobile
@@ -38,7 +39,7 @@ export default function LiveFrame({ project, width = 390, height = 844, scrollab
               if (!a) return;
               e.preventDefault();
               const h = a.getAttribute('href') || '';
-              if (scrollable && h.length > 1 && h.startsWith('#')) a.ownerDocument.getElementById(h.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+              if (scrollable && h.length > 1 && h.startsWith('#')) a.ownerDocument.getElementById(h.slice(1))?.scrollIntoView({ behavior: scrollBehavior() });
             }}
             onSubmitCapture={(e) => e.preventDefault()}
           >

@@ -37,6 +37,10 @@ export function initials(name = '') {
   );
 }
 
+/** For scrollIntoView and friends, which ignore the CSS reduced-motion override. */
+export const scrollBehavior = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
 export function relativeTime(ts) {
   if (!ts) return '';
   const diff = Date.now() - ts;

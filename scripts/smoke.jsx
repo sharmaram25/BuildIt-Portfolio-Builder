@@ -5,14 +5,21 @@ import { TEMPLATES } from '../src/sections/templates';
 import { SECTIONS, createSection, normalizeSection } from '../src/sections/registry';
 import { createProject, normalizeProject, importProject, exportProjectJSON, duplicateProject } from '../src/lib/projects';
 import { analyse } from '../src/lib/health';
-import { resumeToText, resumeToMarkdown, resumeTips, RESUME_TEMPLATES, draftLetter, letterToText, setBullet, insertBullet, removeBullet, setProse, bulletsOf } from '../src/lib/resume';
+import { resumeToText, resumeToMarkdown, resumeTips, RESUME_TEMPLATES, draftLetter, letterToText, setBullet, insertBullet, removeBullet, setProse, bulletsOf, buildResume } from '../src/lib/resume';
 import { matchKeywords, extractKeywords } from '../src/lib/jobmatch';
 import { toJsonResume, fromJsonResume, isJsonResume } from '../src/lib/jsonresume';
-import { reviewWriting, fixPatch } from '../src/lib/writing';
+import { reviewWriting, fixPatch, composeLine, lineCore } from '../src/lib/writing';
+import { buildGuide, resumeSample } from '../src/lib/guide';
+import { applyDetails } from '../src/lib/details';
+import { ownDetails, leftoverItems, isSampleEmail } from '../src/lib/sample';
 import { findMatches, replaceInProject } from '../src/lib/findreplace';
 import { parseVideo } from '../src/lib/media';
 import { detectPlatform } from '../src/sections/icons';
+import { createSaver, describeSaveError } from '../src/lib/saver';
+import { mergeNewest, saveProject, getProject, listProjects } from '../src/lib/storage';
+import { uniqueAnchor } from '../src/store/editor';
 
+const buildResumeHeader = (p) => buildResume(p).header;
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } };
 const tryit = (label, fn) => { try { return fn(); } catch (e) { fails++; console.log('ERROR', label, e.stack.split('\n').slice(0, 4).join('\n')); } };
@@ -197,6 +204,131 @@ const tense = fxIssues.find((i) => i.title.includes('tense'));
 ok(tense && fixPatch(fx, tense)?.description.includes('- Designed the checkout flow'), 'tense fix rewrites the line');
 const fp = fxIssues.find((i) => i.title.includes('First person'));
 ok(fp && fixPatch(fx, fp)?.description.includes('- Ran weekly user interviews'), 'first-person fix rewrites the line');
+
+// ---- autosave: only ever reports what storage confirmed
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const saverFor = (save, opts) => {
+  const doc = { value: 'v0', rev: 0 };
+  const saver = createSaver({ save, getLatest: () => ({ ...doc }), delay: 10, maxWait: 40, retryMs: [15], ...opts });
+  return { doc, saver, edit: (v) => { doc.value = v; doc.rev++; saver.touch(); } };
+};
+{
+  const stored = [];
+  const { saver, edit } = saverFor(async (v) => { stored.push(v); });
+  edit('a'); edit('b');
+  ok(saver.getState().status === 'dirty', 'saver: unsaved edits are not shown as saved');
+  await wait(40);
+  ok(stored.join() === 'b' && saver.getState().status === 'saved', 'saver: rapid edits become one write of the newest version: ' + stored);
+  ok((await saver.flush()) && stored.length === 1, 'saver: nothing to write, nothing written');
+  ok((await saver.flush({ force: true })) && stored.length === 2, 'saver: force writes even without edits (“Keep this one”)');
+}
+{
+  let writes = 0;
+  const { saver, edit } = saverFor(async () => { writes++; }, { delay: 30, maxWait: 60 });
+  for (let i = 0; i < 16; i++) { edit('k' + i); await wait(8); }
+  ok(writes >= 1, 'saver: non-stop typing is still saved at least every maxWait');
+  saver.stop();
+}
+{
+  let broken = true;
+  const stored = [];
+  const { saver, edit } = saverFor(async (v) => { if (broken) throw Object.assign(new Error('x'), { name: 'QuotaExceededError' }); stored.push(v); });
+  edit('a');
+  ok((await saver.flush()) === false && saver.getState().status === 'error' && /full/.test(saver.getState().error), 'saver: a failed write is reported as a failure');
+  edit('b');
+  ok(saver.getState().status === 'error', 'saver: the failure stays visible while editing continues');
+  broken = false;
+  await wait(80);
+  ok(stored.at(-1) === 'b' && saver.getState().status === 'saved' && !saver.getState().error, 'saver: retries by itself and recovers');
+}
+{
+  let active = 0, overlap = false;
+  const stored = [];
+  const { saver, edit } = saverFor(async (v) => { if (++active > 1) overlap = true; await wait(15); active--; stored.push(v); });
+  edit('a');
+  const first = saver.flush();
+  edit('b');
+  const results = await Promise.all([first, saver.flush(), saver.flush()]);
+  ok(!overlap && stored.join() === 'a,b' && results.every(Boolean), 'saver: writes never overlap and end on the newest version: ' + stored);
+}
+{
+  const stored = [];
+  const { saver, edit } = saverFor(async (v) => { stored.push(v); });
+  saver.pause();
+  edit('mine');
+  await wait(60);
+  ok(!stored.length && (await saver.flush()) === false && saver.getState().status === 'paused', 'saver: paused means nothing is written, and flush says so');
+  saver.resume();
+  ok((await saver.flush()) && stored.join() === 'mine', 'saver: resumes with the pending edit');
+}
+ok(/full/.test(describeSaveError({ name: 'QuotaExceededError' })) && !/full/.test(describeSaveError(new Error('disk'))), 'storage-full is told apart from other failures');
+
+// ---- storage: localStorage is a stand-in for a missing IndexedDB, never a hiding place for a failed write
+const ls = new Map();
+const setGlobal = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+setGlobal('localStorage', { getItem: (k) => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, v), removeItem: (k) => ls.delete(k) });
+setGlobal('indexedDB', undefined);
+await saveProject({ id: 'p1', name: 'Local', updatedAt: 5 });
+ok((await getProject('p1'))?.name === 'Local' && (await listProjects()).length === 1, 'storage: works without IndexedDB');
+const failTx = { transaction() { throw Object.assign(new Error('disk'), { name: 'UnknownError' }); }, close() {} };
+setGlobal('indexedDB', { open() { const req = {}; queueMicrotask(() => { req.result = failTx; req.onsuccess(); }); return req; } });
+const rejected = await saveProject({ id: 'p1', name: 'Newer', updatedAt: 9 }).then(() => false, () => true);
+ok(rejected && !ls.get('buildit:projects').includes('Newer'), 'storage: a failed IndexedDB write rejects instead of pretending');
+ok(await listProjects().then(() => false, () => true), 'storage: unreadable is an error, not an empty list');
+const merged = mergeNewest([{ id: 'a', n: 1, updatedAt: 1 }, { id: 'b', updatedAt: 2 }], [{ id: 'a', n: 2, updatedAt: 3 }, null]);
+ok(merged.length === 2 && merged[0].n === 2, 'storage: the newest copy of a project wins');
+
+// ---- published links
+const site = (sections, settings) => ({ ...createProject(), sections, ...(settings ? { settings: { ...createProject().settings, ...settings } } : {}) });
+const linkIds = (p) => analyse(p).checks.filter((c) => /^(link-|nav-cta|anchor-twin)/.test(c.id));
+for (const t of TEMPLATES) {
+  const bad = linkIds(createProject({ templateId: t.id }));
+  ok(!bad.length, `${t.id} template has no dead links: ${bad.map((b) => b.title).join('; ')}`);
+}
+const heroLinks = (data) => createSection('hero_banner', { primaryLabel: 'Work', primaryHref: '#work', secondaryLabel: '', secondaryHref: '', ...data });
+ok(linkIds(site([heroLinks()])).length === 1, 'links: a button to a section that isn’t there is flagged');
+ok(!linkIds(site([heroLinks(), createSection('projects')])).length, 'links: fine once the section exists');
+ok(linkIds(site([heroLinks(), { ...createSection('projects'), hidden: true }])).length === 1, 'links: hidden sections can’t be linked to');
+ok(linkIds(site([heroLinks({ primaryHref: '' })])).length === 1 && !linkIds(site([heroLinks({ primaryLabel: '' })])).length, 'links: a button needs a link; no label means no button');
+const navCta = { nav: { show: true, ctaLabel: 'Hire me', ctaHref: '' } };
+ok(linkIds(site([], navCta)).length === 1 && !linkIds(site([createSection('contact')], navCta)).length, 'links: the menu button falls back to #contact');
+ok(linkIds(site([createSection('projects'), createSection('projects')])).some((c) => c.id === 'anchor-twin'), 'links: duplicate section links are flagged');
+const taken = (...a) => a.map((anchor) => ({ style: { anchor } }));
+ok(uniqueAnchor(taken('work'), 'work') === 'work-2' && uniqueAnchor(taken('work', 'work-2'), 'work-2') === 'work-3' && uniqueAnchor(taken('a'), 'b') === 'b', 'new sections get their own link');
+
+// ---- from template to your own: details, leftovers and the guide
+ok(isSampleEmail('hello@lenavogt.example') && isSampleEmail('you@example.com') && !isSampleEmail('ada@mensah.dev') && !isSampleEmail('ada@examples.com'), 'sample email addresses');
+const ME = { name: 'Ada Mensah', headline: 'Data scientist', email: 'ada@mensah.dev', phone: '', location: 'Accra' };
+for (const t of [...TEMPLATES, { id: null }]) {
+  const p = createProject({ templateId: t.id });
+  for (const mode of ['site', 'resume']) {
+    const g = tryit(`guide ${t.id}/${mode}`, () => buildGuide(p, mode));
+    const early = g.steps.filter((s) => s.done && ['details', 'summary', 'experience', 'results', 'skills', 'wording', 'intro', 'work'].includes(s.id));
+    ok(!early.length && !g.wins.length, `${t.id}/${mode} gives no credit for the template’s content: ${early.map((s) => s.id)} ${g.wins}`);
+    ok(g.steps.every((s) => s.done || (s.action?.label && s.why)), `${t.id}/${mode} every open step can be acted on`);
+  }
+  const before = buildResumeHeader(p);
+  const mine = tryit(`details ${t.id}`, () => applyDetails(p, ME));
+  const text = resumeToText(mine);
+  ok(/ADA MENSAH/.test(text) && text.includes('ada@mensah.dev') && text.includes('Data scientist') && text.includes('Accra'), `${t.id} details reach the résumé`);
+  ok(!before.name || !text.includes(before.name.toUpperCase()), `${t.id} the example person’s name is gone from the résumé header`);
+  ok(!before.phone || !JSON.stringify(mine.sections).includes(before.phone), `${t.id} the example phone number is gone`);
+  ok(!/@[\w.-]*example/.test(renderToStaticMarkup(<SiteRenderer project={mine} mode="export" />)), `${t.id} no example email on the website`);
+  ok(Object.keys(ME).every((k) => ownDetails(mine)[k] === ME[k]), `${t.id} details read back`);
+  ok(buildGuide(mine, 'resume').steps[0].done && buildGuide(mine, 'site').steps[0].done, `${t.id} details step is done`);
+}
+const edited = createProject({ templateId: 'designer' });
+const job = edited.sections.find((s) => s.type === 'experience');
+job.touched = true;
+ok(!leftoverItems(edited, job).length, 'leftovers: a section marked as reviewed stays reviewed');
+job.data.items[0] = { ...job.data.items[0], role: 'Analyst', company: 'Volta' };
+ok(leftoverItems(edited, job).length === job.data.items.length - 1, 'leftovers: jobs left from the template are found');
+ok(analyse(edited).checks.some((c) => c.id === `leftover-${job.id}`) === !job.hidden, 'leftovers: listed in the checklist when visible');
+ok(!buildGuide(edited, 'resume').steps.find((s) => s.id === 'experience').done && resumeSample(edited) > 0, 'leftovers: keep the experience step open');
+ok(reviewWriting(createProject({ templateId: 'designer' })).sample && reviewWriting(edited).partly, 'review knows whose words it is reading');
+ok(composeLine({ verb: 'Redesigned', what: 'The booking system. ', result: 'cutting no-shows by 18%.' }) === 'Redesigned the booking system, cutting no-shows by 18%', 'line helper composes');
+ok(composeLine({ verb: '', what: 'taught Python' }) === 'Taught Python' && composeLine({}) === '', 'line helper handles gaps');
+ok(lineCore('Responsible for the weekly rota') === 'the weekly rota' && lineCore('I ran the shop') === 'ran the shop', 'line helper keeps the substance of a weak line');
 
 console.log(fails ? `\n${fails} problem(s)` : '\nAll smoke checks passed.');
 process.exitCode = fails ? 1 : 0;

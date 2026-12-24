@@ -17,7 +17,7 @@ export const isJsonResume = (data) => !!data && typeof data === 'object' && !!da
 /** JSON Resume → BuildIt project (a site + matching résumé). */
 export function fromJsonResume(data) {
   const b = data.basics || {};
-  const p = createProject({ name: b.name ? `${b.name} — portfolio` : 'Imported résumé' });
+  const p = createProject({ name: b.name ? `${b.name}, portfolio` : 'Imported résumé' });
   const loc = b.location ? [b.location.city, b.location.region, b.location.countryCode].filter(Boolean).join(', ') : '';
   const sections = [];
   const S = (type, d, style) => sections.push({ ...createSection(type, d, style), touched: true });

@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import { ProjectsProvider } from './store/projects';
 import { ToastProvider } from './store/toast';
 import DesktopGate from './ui/DesktopGate';
+import ScrollManager from './ui/ScrollManager';
 import { Spinner } from './ui';
 import LandingPage from './pages/LandingPage';
 
@@ -40,7 +41,7 @@ class ErrorBoundary extends Component {
             <p className="font-display text-4xl text-ink">{navigator.onLine ? 'BuildIt was just updated.' : 'You’re offline.'}</p>
             <p className="mt-3 text-[15px] leading-relaxed text-ink-700">
               {navigator.onLine
-                ? 'This page needs the latest version. Reload to continue — your work is safe in this browser.'
+                ? 'This page needs the latest version. Reload to continue. Your work is safe in this browser.'
                 : 'This page hasn’t been saved for offline use yet. Reconnect and reload; your work is safe in this browser.'}
             </p>
             <div className="mt-6 flex gap-2">
@@ -73,8 +74,7 @@ function NotFound() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper p-8 text-center">
       <div>
-        <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-ink-600">404</p>
-        <p className="mt-3 font-display text-5xl text-ink">This page doesn’t exist.</p>
+        <p className="font-display text-5xl text-ink">This page doesn’t exist.</p>
         <Link to="/" className="btn btn-md btn-primary mt-8">Back to BuildIt</Link>
       </div>
     </div>
@@ -100,6 +100,7 @@ export default function App() {
     <ErrorBoundary>
       <ToastProvider>
         <ProjectsProvider>
+          <ScrollManager />
           <Gate>
             <Suspense fallback={<Fallback />}>
               <Routes>

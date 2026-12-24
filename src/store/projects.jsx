@@ -8,9 +8,18 @@ const ProjectsContext = createContext(null);
 export function ProjectsProvider({ children }) {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const refresh = useCallback(async () => {
-    const list = await storage.listProjects();
+    let list;
+    try {
+      list = await storage.listProjects();
+    } catch (err) {
+      console.error(err);
+      setLoadError(true);
+      return;
+    }
+    setLoadError(false);
     setProjects(list.map((p) => { try { return normalizeProject(p); } catch { return null; } }).filter(Boolean));
   }, []);
 
@@ -18,7 +27,7 @@ export function ProjectsProvider({ children }) {
     (async () => {
       // Recover anything saved by the previous version of the app
       const legacy = takeLegacyProjects();
-      for (const p of legacy) await storage.saveProject(p);
+      for (const p of legacy) await storage.saveProject(p).catch((err) => console.error('Couldn’t recover older work', err));
       await refresh();
       setLoading(false);
     })();
@@ -30,6 +39,7 @@ export function ProjectsProvider({ children }) {
     () => ({
       projects,
       loading,
+      loadError,
       refresh,
       async create(opts) {
         const p = createProject(opts);
@@ -91,7 +101,7 @@ export function ProjectsProvider({ children }) {
       },
       get: (id) => storage.getProject(id).then((p) => (p ? normalizeProject(p) : null)),
     }),
-    [projects, loading, refresh]
+    [projects, loading, loadError, refresh]
   );
 
   return <ProjectsContext.Provider value={api}>{children}</ProjectsContext.Provider>;

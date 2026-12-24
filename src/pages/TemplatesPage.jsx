@@ -72,7 +72,7 @@ export default function TemplatesPage() {
   const list = TEMPLATES.filter((t) => cat === 'All' || t.category === cat);
 
   useEffect(() => {
-    document.title = 'Website templates — BuildIt';
+    document.title = 'Website templates · BuildIt';
   }, []);
 
   const use = async (templateId) => {
@@ -90,15 +90,14 @@ export default function TemplatesPage() {
     <div className="min-h-screen bg-paper">
       <SiteHeader />
       <main className="mx-auto max-w-[1200px] px-5 pb-24 pt-14 md:px-8 md:pt-20">
-        <p className="eyebrow">Website templates</p>
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
-          <h1 className="max-w-3xl font-display text-5xl leading-[1] text-ink md:text-7xl">Start close. Make it yours.</h1>
-          <p className="max-w-sm text-[15px] leading-relaxed text-ink-700">Each template is a complete website and a matching résumé, written for a real kind of career. Change the theme, layouts and sections whenever you like.</p>
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <h1 className="font-display text-4xl leading-[1.05] text-ink md:text-5xl">Website templates</h1>
+          <p className="max-w-sm text-[15px] leading-relaxed text-ink-700">Each one is a full website with a matching résumé, filled in with example content for that job. You can change everything later.</p>
         </div>
 
-        <div className="mt-10 flex flex-wrap gap-1.5" role="tablist" aria-label="Filter by category">
+        <div className="mt-10 flex flex-wrap gap-1.5" role="group" aria-label="Filter by category">
           {TEMPLATE_CATEGORIES.map((c) => (
-            <button key={c} role="tab" aria-selected={cat === c} onClick={() => setCat(c)} className={cx('rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors', cat === c ? 'bg-ink text-paper-50' : 'bg-white text-ink-700 ring-1 ring-ink/10 hover:ring-ink/30')}>
+            <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)} className={cx('rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors', cat === c ? 'bg-ink text-paper-50' : 'bg-white text-ink-700 ring-1 ring-ink/10 hover:ring-ink/30')}>
               {c}
             </button>
           ))}
@@ -109,8 +108,8 @@ export default function TemplatesPage() {
             <button onClick={() => use(null)} disabled={!!busy} className="group flex flex-col text-left">
               <div className="flex aspect-[4/3] items-center justify-center rounded-xl border border-dashed border-ink/25 bg-paper-50 transition-colors group-hover:border-ink/50 group-hover:bg-white">
                 <span className="flex flex-col items-center gap-3 text-ink-700">
-                  {busy === 'blank' ? <Spinner className="h-5 w-5" /> : <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink text-paper-50"><LuPlus className="h-5 w-5" /></span>}
-                  <span className="font-display text-3xl text-ink">Blank page</span>
+                  {busy === 'blank' ? <Spinner className="h-5 w-5" /> : <span className="flex h-9 w-9 items-center justify-center rounded-md bg-ink text-paper-50"><LuPlus className="h-5 w-5" /></span>}
+                  <span className="text-[15px] font-medium text-ink">Blank page</span>
                 </span>
               </div>
               <div className="mt-4">
@@ -123,7 +122,7 @@ export default function TemplatesPage() {
             <article key={t.id} className="group flex flex-col">
               <div className="relative overflow-hidden rounded-xl border border-ink/10 bg-white shadow-panel">
                 <SiteThumbnail project={projects[t.id]} aspect="aspect-[4/3]" width={1200} />
-                <div className="absolute inset-0 flex items-end justify-center gap-2 bg-gradient-to-t from-ink/55 via-ink/0 to-transparent p-4 opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100">
+                <div className="absolute inset-0 flex items-end justify-center gap-2 bg-ink/25 p-4 opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100">
                   <button onClick={() => setPreview(t)} className="btn btn-md bg-white text-ink hover:bg-paper-50"><LuEye className="h-4 w-4" /> Preview</button>
                   <button onClick={() => use(t.id)} disabled={!!busy} className="btn btn-md btn-accent">{busy === t.id ? <Spinner /> : null} Use template</button>
                 </div>
@@ -132,7 +131,7 @@ export default function TemplatesPage() {
                 <h2 className="text-[16px] font-semibold text-ink">{t.name}</h2>
                 <span className="text-[12.5px] text-ink-600">{t.category}</span>
               </div>
-              <p className="mt-1 text-[14px] leading-relaxed text-ink-700">{t.bestFor} · includes a résumé</p>
+              <p className="mt-1 text-[14px] leading-relaxed text-ink-700">{t.bestFor}</p>
               <div className="mt-2 flex items-center justify-between gap-2">
                 <ThemeDots theme={t.theme} />
                 <button onClick={() => setPreview(t)} className="inline-flex items-center gap-1 text-[13px] font-medium text-ink hover:underline underline-offset-4 sm:hidden">

@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "check:contrast": "node scripts/check-contrast.mjs",
-    "test:smoke": "vite build --ssr scripts/smoke.jsx --outDir .smoke --emptyOutDir && node .smoke/smoke.js"
+    "test:smoke": "vite build --ssr scripts/smoke.jsx --outDir .smoke --emptyOutDir --target esnext && node .smoke/smoke.js",
+    "test:browser": "node scripts/browser.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",

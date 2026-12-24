@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { LuClipboard, LuEllipsis, LuCopy, LuEyeOff, LuEye, LuTrash2, LuX, LuArrowUp, LuArrowDown, LuMousePointerClick } from 'react-icons/lu';
+import { LuClipboard, LuEllipsis, LuCopy, LuEyeOff, LuEye, LuTrash2, LuX, LuArrowUp, LuArrowDown, LuPenLine } from 'react-icons/lu';
 import { useEditor } from '../store/editor';
 import { getDef, TONES, SPACING } from '../sections/registry';
 import { buildTokens } from '../lib/theme';
@@ -8,6 +8,8 @@ import { Segmented, Toggle, Menu, mod } from '../ui';
 import { cx, slugify } from '../lib/utils';
 import { copySection } from '../lib/clipboard';
 import { useToast } from '../store/toast';
+import Guide from './Guide';
+import { useTools } from './tools';
 
 function groupFields(fields) {
   const out = [];
@@ -36,7 +38,7 @@ function ContentTab({ section, actions, focusItem }) {
       {groupFields(def.fields).map((f) =>
         f.group ? (
           <fieldset key={f.group} className="space-y-3 rounded-lg border border-ink/10 bg-paper-50 p-3">
-            <legend className="px-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-600">{f.group}</legend>
+            <legend className="px-1 text-[12px] font-medium text-ink-700">{f.group}</legend>
             {f.fields.map((ff) => (
               <Field key={ff.key} data={section.data} field={ff} value={section.data[ff.key]} onChange={set(ff.key)} onPatch={(patch) => actions.data(section.id, patch, ff.key)} />
             ))}
@@ -84,7 +86,7 @@ function LayoutTab({ section, actions, project }) {
                 className={cx('flex items-center justify-between rounded-lg border px-3 py-2.5 text-left text-[13px] transition-colors', st.variant === v.value ? 'border-ink bg-ink text-paper-50' : 'border-ink/15 bg-white text-ink-800 hover:border-ink/35')}
               >
                 {v.label}
-                {st.variant === v.value && <span className="font-mono text-[10.5px] uppercase tracking-wider text-paper-200">Active</span>}
+                {st.variant === v.value && <span className="text-[11.5px] text-paper-200">Active</span>}
               </button>
             ))}
           </div>
@@ -142,9 +144,10 @@ function LayoutTab({ section, actions, project }) {
   );
 }
 
-export default function Inspector({ onClose }) {
+export default function Inspector({ onClose, panelOpen }) {
   const { project, selected, actions, focusItem } = useEditor();
   const toast = useToast();
+  const { run } = useTools();
   const [tab, setTab] = useState('content');
   useEffect(() => {
     if (focusItem) setTab('content');
@@ -152,23 +155,8 @@ export default function Inspector({ onClose }) {
 
   if (!selected) {
     return (
-      <aside data-tour="inspector" className="flex w-[340px] shrink-0 flex-col border-l border-ink/10 bg-white">
-        <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-          <LuMousePointerClick aria-hidden="true" className="h-6 w-6 text-ink-500" />
-          <p className="mt-4 text-[14px] font-medium text-ink">Select a section to edit it</p>
-          <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-600">Click anything on the page. Hover between sections to add a new one.</p>
-          <dl className="mt-8 w-full space-y-2 border-t border-ink/10 pt-6 text-left text-[12.5px]">
-            {[
-              ['Undo / redo', `${mod} Z  ·  ${mod} ⇧ Z`],
-              ['Duplicate section', `${mod} D`],
-              ['Delete section', 'Del'],
-              ['Move section', 'Alt ↑ / ↓'],
-              ['All shortcuts', '?'],
-            ].map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4"><dt className="text-ink-600">{k}</dt><dd className="font-mono text-[11.5px] text-ink-800">{v}</dd></div>
-            ))}
-          </dl>
-        </div>
+      <aside data-tour="inspector" className={cx('flex w-[340px] shrink-0 flex-col border-l border-ink/10 bg-white', panelOpen && 'max-[1199px]:hidden')} aria-label="What to do next">
+        <div className="thin-scroll flex-1 animate-fade-in overflow-y-auto"><Guide /></div>
       </aside>
     );
   }
@@ -181,19 +169,19 @@ export default function Inspector({ onClose }) {
       <div className="border-b border-ink/10 px-4 pb-3 pt-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="eyebrow">Section {index + 1} of {project.sections.length}</p>
+            <p className="text-[12px] text-ink-600">Section {index + 1} of {project.sections.length}</p>
             <h2 className="mt-0.5 truncate text-[15px] font-semibold text-ink">{def.label}{selected.hidden && <span className="ml-2 rounded bg-ink/[0.07] px-1.5 py-0.5 align-middle text-[11px] font-medium text-ink-700">Hidden</span>}</h2>
           </div>
           <div className="flex items-center">
             <Menu
-              trigger={({ toggle }) => (
-                <button className="icon-btn" onClick={toggle} aria-label="Section actions"><LuEllipsis className="h-4 w-4" /></button>
+              trigger={(props) => (
+                <button className="icon-btn" {...props} aria-label="Section actions"><LuEllipsis className="h-4 w-4" /></button>
               )}
               items={[
                 { label: 'Move up', icon: LuArrowUp, onClick: () => actions.move(selected.id, index - 1), hint: 'Alt ↑' },
                 { label: 'Move down', icon: LuArrowDown, onClick: () => actions.move(selected.id, index + 1), hint: 'Alt ↓' },
                 { label: 'Duplicate', icon: LuCopy, onClick: () => actions.duplicate(selected.id), hint: `${mod} D` },
-                { label: 'Copy to clipboard', icon: LuClipboard, onClick: () => { if (copySection(selected)) toast.success('Section copied — paste it into any portfolio'); }, hint: `${mod} C` },
+                { label: 'Copy to clipboard', icon: LuClipboard, onClick: () => { if (copySection(selected)) toast.success('Section copied. Paste it into any portfolio'); }, hint: `${mod} C` },
                 { label: selected.hidden ? 'Show on site' : 'Hide from site', icon: selected.hidden ? LuEye : LuEyeOff, onClick: () => actions.toggleHidden(selected.id) },
                 { divider: true },
                 { label: 'Delete section', icon: LuTrash2, danger: true, onClick: () => actions.remove(selected.id), hint: 'Del' },
@@ -204,7 +192,10 @@ export default function Inspector({ onClose }) {
         </div>
         <Segmented className="mt-3" value={tab} onChange={setTab} label="Inspector tab" options={[{ value: 'content', label: 'Content' }, { value: 'layout', label: 'Layout & style' }]} />
       </div>
-      <div className="thin-scroll flex-1 overflow-y-auto px-4 py-5">
+      <div key={`${selected.id}-${tab}`} className="thin-scroll flex-1 animate-fade-in overflow-y-auto px-4 py-5">
+        {tab === 'content' && selected.type === 'experience' && (
+          <button className="btn btn-md btn-secondary mb-5 w-full" onClick={() => run({ do: 'line' })}><LuPenLine className="h-4 w-4" /> Help me write a strong line</button>
+        )}
         {tab === 'content' ? <ContentTab key={selected.id} section={selected} actions={actions} focusItem={focusItem} /> : <LayoutTab section={selected} actions={actions} project={project} />}
         {!selected.touched && (
           <div className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-3 text-[12.5px] leading-relaxed text-amber-950">

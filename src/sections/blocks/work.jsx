@@ -159,7 +159,7 @@ export function Services({ section }) {
           <ol className="grid gap-x-10 gap-y-12 md:grid-cols-3">
             {items.map((s, i) => (
               <Item as="li" key={s.id} {...common(s, i)} horizontal className="border-t border-site-text/80 pt-5">
-                <span className="font-mono text-[13px] text-site-muted">{String(i + 1).padStart(2, '0')}</span>
+                <span className="text-[15px] tabular-nums text-site-muted">{i + 1}</span>
                 {T(s, 'title', 'site-heading mt-3 block text-2xl', { as: 'h3', required: true, placeholder: 'Service name' })}
                 {T(s, 'description', 'mt-3 block leading-relaxed text-site-muted', { as: 'p', multiline: true, placeholder: 'What’s included' })}
                 {T(s, 'price', 'mt-4 block text-[15px] font-semibold', { as: 'p', placeholder: 'Price (optional)' })}
@@ -259,7 +259,7 @@ export function Skills({ section }) {
       <div className="grid gap-x-10 gap-y-10 sm:grid-cols-2 md:grid-cols-3">
         {Object.entries(groups).map(([g, list]) => (
           <div key={g}>
-            <h3 className="border-b border-site-border pb-3 text-[13px] font-semibold uppercase tracking-[0.1em] text-site-muted">{g}</h3>
+            <h3 className="border-b border-site-border pb-3 text-[15px] font-semibold text-site-text">{g}</h3>
             <ul className="mt-4 space-y-2.5 text-[16px]">
               {list.map((s) => (
                 <Item as="li" key={s.id || s.name} {...common(s)}>{name(s)}</Item>

@@ -3,12 +3,12 @@ import { LuArrowUp, LuArrowDown, LuCopy, LuEye, LuEyeOff, LuTrash2, LuPlus, LuLa
 import Frame from './Frame';
 import SiteRenderer from '../sections/SiteRenderer';
 import { useEditor } from '../store/editor';
-import { getDef, TONES } from '../sections/registry';
+import { createSection, getDef, TONES } from '../sections/registry';
 import { buildTokens } from '../lib/theme';
 import { useThemeFonts } from '../ui';
 import { processImage } from '../lib/media';
 import { useToast } from '../store/toast';
-import { cx } from '../lib/utils';
+import { cx, scrollBehavior } from '../lib/utils';
 
 const DEVICES = { desktop: null, tablet: 834, mobile: 390 };
 // Below this width the "desktop" view is rendered at this virtual width and scaled to fit.
@@ -43,7 +43,15 @@ function QuickStyle({ section, actions, tokens }) {
   return (
     <div className="flex items-center gap-0.5">
       {def?.variants.length > 1 && (
-        <div className="relative">
+        <div
+          className="relative"
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' || !open) return;
+            e.stopPropagation();
+            setOpen(false);
+            e.currentTarget.querySelector('button').focus();
+          }}
+        >
           <button
             type="button"
             onClick={(e) => {
@@ -59,7 +67,7 @@ function QuickStyle({ section, actions, tokens }) {
           </button>
           {open && (
             <div className="buildit-pop absolute right-0 top-9 z-40 w-48 rounded-lg bg-[#16140f] p-1 shadow-xl ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
-              <p className="px-2 pb-1 pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/50">Layout</p>
+              <p className="px-2 pb-1 pt-1.5 text-[11.5px] font-medium text-white/65">Layout</p>
               {def.variants.map((v, i) => (
                 <button
                   key={v.value}
@@ -74,21 +82,21 @@ function QuickStyle({ section, actions, tokens }) {
                   <span className="font-mono text-[10px] opacity-60">{i + 1}</span>
                 </button>
               ))}
-              <p className="px-2 pb-1 pt-1.5 text-[11px] leading-snug text-white/50">Tip: press Shift + L to cycle layouts.</p>
+              <p className="px-2 pb-1 pt-1.5 text-[11px] leading-snug text-white/65">Tip: press Shift + L to cycle layouts.</p>
             </div>
           )}
         </div>
       )}
       {canTone && (
-        <div className="flex items-center gap-1 px-1.5" role="radiogroup" aria-label="Background">
+        <div className="flex items-center gap-1 px-1.5" role="group" aria-label="Background">
           {TONES.map((t) => {
             const c = tokens[t.value];
             return (
               <button
                 key={t.value}
                 type="button"
-                role="radio"
-                aria-checked={tone === t.value}
+                aria-pressed={tone === t.value}
+                aria-label={t.label}
                 title={`Background: ${t.label}`}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -144,7 +152,7 @@ function EditableSection({ section, index, total, node, selected, onSelect, onIn
         </div>
       )}
       {/* inserter */}
-      <div className="pointer-events-none absolute inset-x-0 -bottom-3 z-30 flex justify-center opacity-0 transition-opacity group-hover/s:pointer-events-auto group-hover/s:opacity-100">
+      <div className="pointer-events-none absolute inset-x-0 -bottom-3 z-30 flex justify-center opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover/s:pointer-events-auto group-hover/s:opacity-100">
         <button
           type="button"
           onClick={(e) => {
@@ -230,7 +238,7 @@ export default function Canvas({ device, onInsert, onDocument, scrollRequest }) 
     if (!el) return;
     const r = el.getBoundingClientRect();
     const vh = doc.defaultView.innerHeight;
-    if (r.top < 0 || r.top > vh * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (r.top < 0 || r.top > vh * 0.6) el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   }, [selectedId, doc, scrollRequest]);
 
   // Canvas editing API used by the section blocks (click-to-type, item tools, image replacement)
@@ -281,7 +289,7 @@ export default function Canvas({ device, onInsert, onDocument, scrollRequest }) 
     <div ref={area} className="thin-scroll relative flex min-w-0 flex-1 justify-center overflow-auto bg-paper-200/70" onClick={() => actions.select(null)}>
       <input ref={fileInput} type="file" accept="image/*" className="hidden" aria-hidden="true" tabIndex={-1} onChange={(e) => { onImageFile(e.target.files?.[0]); e.target.value = ''; }} />
       <div
-        className={cx('relative my-0 h-full transition-[width] duration-300 ease-out', width ? 'py-6' : 'w-full', fit < 1 && 'overflow-hidden')}
+        className={cx('relative my-0 h-full transition-[width] duration-slow', width ? 'py-6' : 'w-full', fit < 1 && 'overflow-hidden')}
         style={width ? { width: width + 2 } : undefined}
       >
         <div
@@ -321,9 +329,12 @@ export default function Canvas({ device, onInsert, onDocument, scrollRequest }) 
                 <div className="flex min-h-[70vh] items-center justify-center p-10 font-sans">
                   <div className="max-w-sm text-center">
                     <p className="font-display text-4xl text-ink">A blank page.</p>
-                    <p className="mt-3 text-[14px] leading-relaxed text-ink-600">Most portfolios start with a Hero or Profile, then work, then a way to get in touch.</p>
-                    <button type="button" onClick={(e) => { e.stopPropagation(); onInsert(0); }} className="btn btn-md btn-accent mt-6">
-                      <LuPlus className="h-4 w-4" /> Add your first section
+                    <p className="mt-3 text-[14px] leading-relaxed text-ink-600">Most portfolios have an introduction, some work, a few words about you and a way to get in touch.</p>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); actions.apply({ ...project, sections: ['hero_banner', 'projects', 'about', 'contact'].map((t) => createSection(t)) }); }} className="btn btn-md btn-accent mt-6">
+                      Start with those four
+                    </button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); onInsert(0); }} className="mt-4 block w-full text-[14px] text-ink-700 underline underline-offset-4 hover:text-ink">
+                      Or choose sections one by one
                     </button>
                   </div>
                 </div>

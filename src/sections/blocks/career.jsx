@@ -2,7 +2,7 @@ import { LuArrowUpRight } from 'react-icons/lu';
 import { Section, Container, Header, Bullets, ExtLink, EmptyHint, Avatar, has, Editable, Item, AddItem, useSite } from '../kit';
 import { cx } from '../../lib/utils';
 
-const range = (a, b) => [a, b].filter(Boolean).join(' — ');
+const range = (a, b) => [a, b].filter(Boolean).join(' – ');
 
 /** "Start — End" that becomes two editable halves on the canvas. */
 function Dates({ section, item, startKey = 'start', endKey = 'end', className }) {
@@ -15,7 +15,7 @@ function Dates({ section, item, startKey = 'start', endKey = 'end', className })
   return (
     <span className={className}>
       <Editable section={section} item={item} field={startKey} required placeholder="Start">{item[startKey]}</Editable>
-      <span aria-hidden="true"> — </span>
+      <span aria-hidden="true"> – </span>
       <Editable section={section} item={item} field={endKey} required placeholder="End">{item[endKey]}</Editable>
     </span>
   );

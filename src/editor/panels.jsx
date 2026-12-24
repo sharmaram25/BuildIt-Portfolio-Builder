@@ -91,7 +91,7 @@ export function AddPanel({ insertAt, setInsertAt, onClose }) {
           if (!items.length) return null;
           return (
             <div key={cat.id} className="mb-3">
-              <p className="eyebrow px-2 pb-1 pt-2">{cat.label}</p>
+              <p className="group-label px-2 pb-1 pt-2">{cat.label}</p>
               {items.map(([type, d]) => (
                 <button key={type} onClick={() => add(type)} onMouseEnter={() => hoverOn(type)} onMouseLeave={() => hoverOn(null)} onFocus={() => hoverOn(type)} onBlur={() => hoverOn(null)} className="group flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left transition-transform hover:bg-ink/[0.045] active:scale-[0.98]">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-ink/10 bg-paper-50 text-ink-600 transition-colors group-hover:border-ink group-hover:bg-ink group-hover:text-paper-50">
@@ -136,7 +136,7 @@ export function LayersPanel({ onClose, onAdd }) {
     >
       <div className="px-2 py-2">
         <div className="mb-1 flex items-center gap-2 rounded-md px-2 py-1.5 text-[12px] text-ink-600">
-          <span className="font-mono text-[10.5px] uppercase tracking-wider">Nav</span>
+          <span className="font-medium text-ink-700">Nav</span>
           <span>{project.settings?.nav?.show === false ? 'Hidden' : 'Top navigation'}</span>
         </div>
         <DragDropContext onDragEnd={onDragEnd}>
@@ -162,7 +162,7 @@ export function LayersPanel({ onClose, onAdd }) {
                           onClick={() => actions.toggleHidden(s.id)}
                           className={cx('flex h-7 w-7 items-center justify-center rounded-md', s.id === selectedId ? 'text-paper-200 hover:bg-white/10' : 'text-ink-500 hover:bg-ink/10 hover:text-ink', !s.hidden && 'opacity-0 focus:opacity-100 group-hover:opacity-100')}
                           aria-label={s.hidden ? `Show ${sectionLabel(s)}` : `Hide ${sectionLabel(s)}`}
-                          title={s.hidden ? 'Hidden — click to show' : 'Hide from site'}
+                          title={s.hidden ? 'Hidden. Click to show' : 'Hide from site'}
                         >
                           {s.hidden ? <LuEyeOff className="h-3.5 w-3.5" /> : <LuEye className="h-3.5 w-3.5" />}
                         </button>
@@ -177,7 +177,7 @@ export function LayersPanel({ onClose, onAdd }) {
         </DragDropContext>
         {!project.sections.length && <p className="px-2 py-6 text-center text-[13px] text-ink-600">No sections yet.</p>}
         <div className="mt-1 flex items-center gap-2 rounded-md px-2 py-1.5 text-[12px] text-ink-600">
-          <span className="font-mono text-[10.5px] uppercase tracking-wider">Footer</span>
+          <span className="font-medium text-ink-700">Footer</span>
           <span>{project.settings?.footer?.show === false ? 'Hidden' : 'Site footer'}</span>
         </div>
       </div>
@@ -216,7 +216,7 @@ export function ThemePanel({ onClose }) {
         {/* live mini preview */}
         <div className="overflow-hidden rounded-xl border border-ink/10" style={{ background: tokens.default.bg }}>
           <div className="px-4 pb-4 pt-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: tokens.default.accentText }}>Preview</p>
+            <p className="text-[12px] font-medium" style={{ color: tokens.default.accentText }}>Preview</p>
             <p className="mt-1 text-[22px] leading-tight" style={{ color: tokens.default.text, fontFamily: FONT_PAIRS[t.fonts]?.heading, fontWeight: FONT_PAIRS[t.fonts]?.weight, letterSpacing: FONT_PAIRS[t.fonts]?.tracking }}>Work worth showing.</p>
             <p className="mt-1 text-[12.5px]" style={{ color: tokens.default.muted, fontFamily: FONT_PAIRS[t.fonts]?.body }}>Body text stays comfortably readable.</p>
             <span className="mt-3 inline-block px-3 py-1.5 text-[12px] font-medium" style={{ background: tokens.default.accent, color: tokens.default.accentFg, borderRadius: t.buttons === 'pill' ? 999 : { none: 0, small: 5, medium: 9, large: 12 }[t.radius] }}>Primary button</span>
@@ -279,7 +279,7 @@ export function ThemePanel({ onClose }) {
 
         <div className="flex gap-2.5 rounded-lg bg-paper-100 p-3 text-[12px] leading-relaxed text-ink-700">
           <LuShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-          Every colour combination here is checked against WCAG AA contrast (4.5:1) — body text, muted text, links and buttons, on every background style.
+          Every colour combination here is checked against WCAG AA contrast (4.5:1), including muted text, links and buttons on every background style.
         </div>
       </div>
     </PanelShell>
@@ -342,7 +342,7 @@ export function SettingsPanel({ onClose }) {
     <PanelShell title="Site settings" subtitle="Navigation, footer, search & sharing" onClose={onClose}>
       <div className="space-y-7 px-4 py-4">
         <section className="space-y-3">
-          <p className="eyebrow">General</p>
+          <p className="group-label">General</p>
           <div>
             <label className="field-label" htmlFor="sitename">Site name</label>
             <input id="sitename" className="input" value={s.siteName} placeholder="Defaults to the name in your Profile" onChange={(e) => set({ siteName: e.target.value }, 'siteName')} />
@@ -356,7 +356,7 @@ export function SettingsPanel({ onClose }) {
         </section>
 
         <section className="space-y-3 border-t border-ink/10 pt-6">
-          <p className="eyebrow">Navigation</p>
+          <p className="group-label">Navigation</p>
           <Toggle checked={s.nav.show} onChange={(v) => set({ nav: { show: v } })} label="Show top navigation" hint="Links come from sections with “Show in navigation” turned on." />
           {s.nav.show && (
             <div className="grid grid-cols-2 gap-2">
@@ -373,7 +373,7 @@ export function SettingsPanel({ onClose }) {
         </section>
 
         <section className="space-y-3 border-t border-ink/10 pt-6">
-          <p className="eyebrow">Footer</p>
+          <p className="group-label">Footer</p>
           <Toggle checked={s.footer.show} onChange={(v) => set({ footer: { show: v } })} label="Show footer" />
           {s.footer.show && (
             <>
@@ -381,16 +381,16 @@ export function SettingsPanel({ onClose }) {
                 <label className="field-label" htmlFor="foottext">Footer note</label>
                 <input id="foottext" className="input" value={s.footer.text} placeholder="e.g. Built in Lisbon" onChange={(e) => set({ footer: { text: e.target.value } }, 'foottext')} />
               </div>
-              <Toggle checked={s.footer.credit} onChange={(v) => set({ footer: { credit: v } })} label="“Made with BuildIt” credit" hint="Optional — turn it off any time." />
+              <Toggle checked={s.footer.credit} onChange={(v) => set({ footer: { credit: v } })} label="“Made with BuildIt” credit" hint="Optional. Turn it off any time." />
             </>
           )}
         </section>
 
         <section className="space-y-3 border-t border-ink/10 pt-6">
-          <p className="eyebrow">Search & social previews</p>
+          <p className="group-label">Search & social previews</p>
           <div>
             <div className="flex items-baseline justify-between"><label className="field-label" htmlFor="seotitle">Page title</label><Counter value={s.seo.title} max={60} /></div>
-            <input id="seotitle" className="input" value={s.seo.title} placeholder="e.g. Lena Vogt — Product Designer, Berlin" onChange={(e) => set({ seo: { title: e.target.value } }, 'seotitle')} />
+            <input id="seotitle" className="input" value={s.seo.title} placeholder="e.g. Lena Vogt, Product Designer in Berlin" onChange={(e) => set({ seo: { title: e.target.value } }, 'seotitle')} />
           </div>
           <div>
             <div className="flex items-baseline justify-between"><label className="field-label" htmlFor="seodesc">Description</label><Counter value={s.seo.description} max={155} /></div>
@@ -409,16 +409,16 @@ export function SettingsPanel({ onClose }) {
           </div>
           <div>
             <label className="field-label" htmlFor="fav">Favicon</label>
-            <input id="fav" className="input" value={s.seo.favicon} placeholder="An emoji like ✦ or an image URL" onChange={(e) => set({ seo: { favicon: e.target.value } }, 'fav')} />
+            <input id="fav" className="input" value={s.seo.favicon} placeholder="An emoji or an image URL" onChange={(e) => set({ seo: { favicon: e.target.value } }, 'fav')} />
           </div>
         </section>
 
         <section className="space-y-3 border-t border-ink/10 pt-6">
-          <p className="eyebrow">Advanced</p>
+          <p className="group-label">Advanced</p>
           <div>
             <label className="field-label" htmlFor="head">Custom &lt;head&gt; code</label>
             <textarea id="head" rows={4} className="input resize-y font-mono text-[12px]" value={s.customHead} placeholder={'<!-- e.g. Plausible or Google Analytics snippet -->'} onChange={(e) => set({ customHead: e.target.value }, 'customHead')} spellCheck={false} />
-            <p className="field-hint">Added to the exported HTML only — for analytics or site verification. Only paste code you trust.</p>
+            <p className="field-hint">Added to the exported HTML only, for analytics or site verification. Only paste code you trust.</p>
           </div>
         </section>
       </div>

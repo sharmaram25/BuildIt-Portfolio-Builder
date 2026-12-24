@@ -5,7 +5,7 @@ import ResumeDocument, { resumePrintCss } from '../resume/ResumeDocument';
 import { useResumeFonts } from '../resume/useResumeFonts';
 import { useProjects } from '../store/projects';
 import { normalizeResume, resumeToText, letterToText, buildResume } from '../lib/resume';
-import { Spinner } from '../ui';
+import { LoadFailed, Spinner } from '../ui';
 import { download, slugify } from '../lib/utils';
 
 /** Print-ready résumé. Browsers' "Save as PDF" produces selectable, ATS-readable text. */
@@ -16,10 +16,15 @@ export default function ResumePage() {
   const doc = params.get('doc') === 'letter' ? 'letter' : 'resume';
   const projects = useProjects();
   const [project, setProject] = useState(undefined);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    const load = () => projects.get(id).then((p) => alive && setProject(p));
+    const load = () => projects.get(id).then(
+      (p) => alive && (setFailed(false), setProject(p)),
+      () => alive && setFailed(true)
+    );
     load();
     const ch = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('buildit') : null;
     if (ch) ch.onmessage = (e) => e.data?.type === 'saved' && e.data.id === id && load();
@@ -27,7 +32,7 @@ export default function ResumePage() {
       alive = false;
       ch?.close();
     };
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cfg = normalizeResume(project?.resume);
   useResumeFonts(cfg.font);
@@ -36,7 +41,7 @@ export default function ResumePage() {
   useEffect(() => {
     if (!project) return;
     // The PDF file name defaults to the document title
-    document.title = `${name || 'Resume'} — ${doc === 'letter' ? 'Cover letter' : 'Résumé'}`;
+    document.title = `${name || 'Resume'}, ${doc === 'letter' ? 'Cover letter' : 'Résumé'}`;
     if (printMode) {
       (async () => {
         await document.fonts?.ready;
@@ -46,6 +51,7 @@ export default function ResumePage() {
     }
   }, [project?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (failed && !project) return <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />;
   if (project === undefined) return <div className="flex h-screen items-center justify-center bg-paper-200"><Spinner className="h-5 w-5 text-ink-600" /></div>;
   if (project === null) {
     return (

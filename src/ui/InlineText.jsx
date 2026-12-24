@@ -142,6 +142,7 @@ export default function InlineText({
       }}
       onKeyDown={(e) => {
         const el = e.currentTarget;
+        if ((e.metaKey || e.ctrlKey) && (/^[sk]$/i.test(e.key) || (e.shiftKey && /^f$/i.test(e.key)))) return; // save, palette, find
         e.stopPropagation(); // keep editor shortcuts (Delete section, A, T…) away from typing
         if (e.key === 'Escape') {
           el.textContent = orig.current;

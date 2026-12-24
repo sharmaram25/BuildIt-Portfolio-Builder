@@ -19,12 +19,12 @@ export const TEMPLATES = [
     sections: [
       S('hero_banner', {
         eyebrow: 'Backend & infrastructure engineer',
-        title: 'I build systems that stay up when traffic doesn’t behave.',
-        subtitle: 'Maya Okafor — seven years on payments, queues and the unglamorous plumbing that keeps products fast. Currently at Tailspin, previously Contoso Pay.',
+        title: 'I build payment and queueing systems that stay up under load.',
+        subtitle: 'I’m Maya Okafor. I’ve spent seven years on payments and job queues, currently at Tailspin and before that at Contoso Pay.',
         primaryLabel: 'Selected work', primaryHref: '#work', secondaryLabel: 'GitHub', secondaryHref: 'https://github.com',
       }),
       S('projects', {
-        eyebrow: '01 — Work', title: 'Things I’ve built', subtitle: '',
+        eyebrow: '', title: 'Things I’ve built', subtitle: '',
         items: [
           { title: 'Ratchet', description: 'Open-source rate limiter for Go services. Token-bucket and sliding-window strategies, Redis or in-memory backends. 2.3k stars.', role: 'Author', year: '2025', tags: ['Go', 'Redis', 'Open source'], liveUrl: '', repoUrl: 'https://github.com' },
           { title: 'Settlement pipeline rewrite', description: 'Moved Contoso Pay’s nightly batch settlement to an event-driven pipeline. Settlement lag fell from 18 hours to under 4 minutes.', role: 'Tech lead', year: '2023', tags: ['Kafka', 'Postgres', 'Kotlin'], liveUrl: '', repoUrl: '' },
@@ -33,7 +33,7 @@ export const TEMPLATES = [
         ],
       }, { variant: 'list', inNav: true, anchor: 'work' }),
       S('experience', {
-        eyebrow: '02 — Career', title: 'Experience', subtitle: '',
+        eyebrow: '', title: 'Experience', subtitle: '',
         items: [
           { role: 'Staff Engineer, Platform', company: 'Tailspin', location: 'Remote', start: '2024', end: 'Present', description: '- Own the internal job-queue platform (40M jobs/day)\n- Cut p99 enqueue latency from 120ms to 9ms\n- Mentor four engineers through promotion' },
           { role: 'Senior Engineer, Payments', company: 'Contoso Pay', location: 'London', start: '2020', end: '2024', description: '- Led the settlement pipeline rewrite (team of five)\n- On-call lead; introduced SLOs and error budgets' },
@@ -41,7 +41,7 @@ export const TEMPLATES = [
         ],
       }, { variant: 'timeline', tone: 'muted' }),
       S('skills', {
-        eyebrow: '03 — Toolbox', title: 'What I work with', subtitle: '',
+        eyebrow: '', title: 'What I work with', subtitle: '',
         items: [
           { name: 'Go', group: 'Languages' }, { name: 'Kotlin', group: 'Languages' }, { name: 'Rust', group: 'Languages' }, { name: 'TypeScript', group: 'Languages' },
           { name: 'Postgres', group: 'Data' }, { name: 'Kafka', group: 'Data' }, { name: 'Redis', group: 'Data' }, { name: 'ClickHouse', group: 'Data' },
@@ -49,7 +49,7 @@ export const TEMPLATES = [
         ],
       }, { variant: 'groups' }),
       S('blog_posts', {
-        eyebrow: '04 — Writing', title: 'Notes', subtitle: '',
+        eyebrow: '', title: 'Notes', subtitle: '',
         items: [
           { title: 'Idempotency keys are a product decision', excerpt: 'Why the hardest part of exactly-once payments isn’t the database.', date: 'Sep 2026', tag: 'Essay', url: '' },
           { title: 'Back-pressure, explained with a kitchen', excerpt: 'A talk for non-engineers on why queues fill up.', date: 'Apr 2026', tag: 'Talk', url: '' },
@@ -68,7 +68,7 @@ export const TEMPLATES = [
           { platform: 'mastodon', url: 'https://hachyderm.io', label: '' },
         ],
       }, { variant: 'icons', spacing: 'compact', tone: 'muted' }),
-      R('personal_info', { name: 'Maya Okafor', title: 'Staff Engineer — backend & infrastructure', bio: 'Seven years building payments, queues and platform infrastructure that stays fast under unpredictable load.', availability: '', location: 'Remote · GMT', email: 'maya@example.dev', phone: '', photo: '', resumeUrl: '' }),
+      R('personal_info', { name: 'Maya Okafor', title: 'Staff Engineer, backend & infrastructure', bio: 'Seven years building payments, queues and platform infrastructure that stays fast under unpredictable load.', availability: '', location: 'Remote · GMT', email: 'maya@example.dev', phone: '', photo: '', resumeUrl: '' }),
       R('education', { title: 'Education', items: [{ degree: 'BEng Computer Engineering', school: 'University of Lagos', start: '2013', end: '2017', details: 'First-class honours' }] }),
     ],
   },
@@ -84,40 +84,40 @@ export const TEMPLATES = [
     settings: { siteName: 'Lena Vogt', nav: { show: true, ctaLabel: 'Get in touch', ctaHref: '#contact' } },
     sections: [
       S('hero_banner', {
-        eyebrow: 'Independent product designer — Berlin',
-        title: 'Interfaces for people who have real work to do.',
-        subtitle: 'I help B2B teams turn dense, expert workflows into software that feels obvious. Previously design lead at Fabrikam and Northwind.',
+        eyebrow: 'Independent product designer in Berlin',
+        title: 'I design software for people who use it all day at work.',
+        subtitle: 'I help B2B teams turn dense, expert workflows into software new staff can learn in a morning. Previously design lead at Fabrikam and Northwind.',
         primaryLabel: 'See case studies', primaryHref: '#work', secondaryLabel: 'Book an intro call', secondaryHref: '#contact',
       }),
       S('logos', { title: 'Teams I’ve worked with', items: ['Northwind', 'Fabrikam', 'Contoso', 'Woodgrove', 'Alpine Ski House'].map((name) => ({ name, image: '', url: '' })) }, { variant: 'row', spacing: 'compact' }),
       S('projects', {
-        eyebrow: 'Case studies', title: 'Selected work', subtitle: '',
+        eyebrow: '', title: 'Selected work', subtitle: '',
         items: [
-          { title: 'Northwind Freight — dispatch console', description: 'A real-time dispatch tool for 300 operators. Calls handled per hour rose 22% in the first quarter after launch.', role: 'Design lead', year: '2026', image: u('1551288049-bebda4e38f71'), imageAlt: 'Analytics dashboard on a laptop screen', tags: ['Logistics', 'Web app', 'Design system'], liveUrl: '', repoUrl: '' },
-          { title: 'Woodgrove — onboarding that converts', description: 'Rebuilt the account-opening flow for a challenger bank. Completion went from 41% to 68%.', role: 'Product designer', year: '2025', image: u('1556742049-0cfed4f6a45d'), imageAlt: 'Person paying with a card at a counter', tags: ['Fintech', 'Mobile'], liveUrl: '', repoUrl: '' },
-          { title: 'Fabrikam Studio — brand & design system', description: 'One system across web, iOS and print, adopted by 60 engineers in six months.', role: 'Design lead', year: '2024', image: u('1586717791821-3f44a563fa4c'), imageAlt: 'Design components laid out on a desk', tags: ['Brand', 'Systems'], liveUrl: '', repoUrl: '' },
+          { title: 'Northwind Freight dispatch console', description: 'A real-time dispatch tool for 300 operators. Calls handled per hour rose 22% in the first quarter after launch.', role: 'Design lead', year: '2026', image: u('1551288049-bebda4e38f71'), imageAlt: 'Analytics dashboard on a laptop screen', tags: ['Logistics', 'Web app', 'Design system'], liveUrl: '', repoUrl: '' },
+          { title: 'Woodgrove account opening', description: 'Rebuilt the account-opening flow for a challenger bank. Completion went from 41% to 68%.', role: 'Product designer', year: '2025', image: u('1556742049-0cfed4f6a45d'), imageAlt: 'Person paying with a card at a counter', tags: ['Fintech', 'Mobile'], liveUrl: '', repoUrl: '' },
+          { title: 'Fabrikam Studio brand and design system', description: 'One system across web, iOS and print, adopted by 60 engineers in six months.', role: 'Design lead', year: '2024', image: u('1586717791821-3f44a563fa4c'), imageAlt: 'Design components laid out on a desk', tags: ['Brand', 'Systems'], liveUrl: '', repoUrl: '' },
         ],
       }, { variant: 'feature', inNav: true, anchor: 'work' }),
       S('services', {
-        eyebrow: 'Services', title: 'How we can work together', subtitle: '',
+        eyebrow: '', title: 'How we can work together', subtitle: '',
         items: [
-          { title: 'Product design', description: 'From messy requirements to a tested, shippable design — working inside your team’s tools and rituals.', price: '', icon: 'pen' },
+          { title: 'Product design', description: 'From messy requirements to a tested, shippable design, working inside your team’s tools and rituals.', price: '', icon: 'pen' },
           { title: 'Design systems', description: 'Audits, foundations and component libraries that engineers actually adopt.', price: '', icon: 'layers' },
           { title: 'Design leadership', description: 'Interim design lead for teams hiring their first designers.', price: '', icon: 'compass' },
         ],
       }, { variant: 'numbered', tone: 'muted', inNav: true }),
       S('testimonials', {
         eyebrow: '', title: '', subtitle: '',
-        items: [{ quote: 'Lena has a rare ability to sit with operators for a day and come back with the one change that matters. She made our product feel calm.', name: 'Jonas Albrecht', role: 'CPO, Northwind Freight', avatar: u('1507003211169-0a1dd7228f2d', 200) }],
+        items: [{ quote: 'Lena sat with our operators for a day and came back with the change that cut the most clicks. We shipped it in three weeks.', name: 'Jonas Albrecht', role: 'CPO, Northwind Freight', avatar: u('1507003211169-0a1dd7228f2d', 200) }],
       }, { variant: 'spotlight' }),
       S('about', {
-        eyebrow: 'About', title: 'Quiet design, loud results', subtitle: '',
-        content: 'I trained as a typographer, spent five years in agencies, then went in-house to learn how software really gets built.\n\nThese days I work with two or three teams a year, usually for six months or more. I like hard problems, short feedback loops and engineers who ask “why?”.',
+        eyebrow: '', title: 'About me', subtitle: '',
+        content: 'I trained as a typographer, spent five years in agencies, then went in-house to learn how software really gets built.\n\nThese days I work with two or three teams a year, usually for six months or more. I work best when I can sit with the engineers and show work early.',
         facts: [{ label: 'Based in', value: 'Berlin' }, { label: 'Working since', value: '2015' }, { label: 'Availability', value: 'From March 2027' }],
         image: u('1494790108377-be9c29b29330', 900), imageAlt: 'Portrait of Lena Vogt',
       }, { variant: 'image', inNav: true }),
       S('contact', {
-        eyebrow: '', title: 'Start a conversation', subtitle: 'Tell me about your product and where it hurts. I reply within two working days.',
+        eyebrow: '', title: 'Start a conversation', subtitle: 'Tell me about your product and what you’d like to change. I reply within two working days.',
         email: 'hello@lenavogt.example', phone: '', location: 'Berlin, Germany', formEnabled: true, formAction: '', submitLabel: 'Send message',
       }, { variant: 'split', tone: 'dark' }),
       R('experience', {
@@ -149,7 +149,7 @@ export const TEMPLATES = [
     sections: [
       S('hero_banner', {
         eyebrow: 'Landscape & editorial photography',
-        title: 'Places at the edge of the weather.',
+        title: 'Landscapes from Iceland and the far north.',
         subtitle: 'Kai Nakamura is a photographer based in Reykjavík, working on assignment for travel and outdoor publications.',
         primaryLabel: 'View portfolio', primaryHref: '#gallery', secondaryLabel: '', secondaryHref: '',
         image: u('1506905925346-21bda4d32df4', 2200), imageAlt: 'Mountain peaks above a sea of clouds at sunrise',
@@ -167,7 +167,7 @@ export const TEMPLATES = [
       }, { variant: 'masonry', inNav: true, anchor: 'gallery' }),
       S('about', {
         eyebrow: '', title: 'About', subtitle: '',
-        content: 'I’ve spent twelve years chasing light through high latitudes — usually cold, often wet, always worth it.\n\nMy work has appeared in Northbound, Field & Fjord and the Alpine Ski House annual. I take on a small number of commissions each season.',
+        content: 'I’ve photographed Iceland, Greenland and northern Norway for twelve years, mostly in winter.\n\nMy work has appeared in Northbound, Field & Fjord and the Alpine Ski House annual. I take on a small number of commissions each season.',
         facts: [{ label: 'Based in', value: 'Reykjavík' }, { label: 'Clients', value: 'Editorial, tourism, outdoor brands' }, { label: 'Kit', value: 'Medium format & 35mm' }],
         image: '', imageAlt: '',
       }, { variant: 'split', inNav: true }),
@@ -223,13 +223,13 @@ export const TEMPLATES = [
       }, { variant: 'list', inNav: true, anchor: 'writing' }),
       S('text_block', {
         title: '',
-        content: '“Mendes writes like a cartographer — every sentence puts you somewhere.” — *The Fabrikam Times*',
+        content: '“Mendes writes like a cartographer. You always know where you are standing.” *The Fabrikam Times*',
       }, { variant: 'large', tone: 'muted', spacing: 'normal' }),
       S('achievements', {
         eyebrow: '', title: 'Recognition', subtitle: '',
         items: [
           { title: 'Food Writer of the Year', issuer: 'Iberian Press Awards', date: '2026', description: '', url: '' },
-          { title: 'The Salt Roads — shortlisted', issuer: 'Northwind Non-Fiction Prize', date: '2025', description: '', url: '' },
+          { title: 'The Salt Roads (shortlisted)', issuer: 'Northwind Non-Fiction Prize', date: '2025', description: '', url: '' },
         ],
       }, { variant: 'list' }),
       S('newsletter', {
@@ -262,8 +262,8 @@ export const TEMPLATES = [
     sections: [
       S('hero_banner', {
         eyebrow: 'Growth consulting for B2B SaaS',
-        title: 'Find the 20% of your funnel that’s costing you 80% of revenue.',
-        subtitle: 'I’m Daniel Reyes. I help Series A–C software companies fix activation and retention with research, experiments and honest numbers.',
+        title: 'I find where SaaS trials drop off, and fix it.',
+        subtitle: 'I’m Daniel Reyes. I help Series A–C software companies fix activation and retention with customer research and experiments.',
         primaryLabel: 'Book a free diagnostic', primaryHref: '#contact', secondaryLabel: 'See packages', secondaryHref: '#pricing',
         image: u('1460925895917-afdab827c52f', 1200), imageAlt: 'Laptop showing growth charts',
       }, { variant: 'split' }),
@@ -272,15 +272,15 @@ export const TEMPLATES = [
         items: [{ value: '34', label: 'companies advised' }, { value: '+41%', label: 'median activation lift' }, { value: '$12M', label: 'ARR influenced in 2026' }, { value: '9 yrs', label: 'in SaaS growth' }],
       }, { variant: 'row', tone: 'muted', spacing: 'compact' }),
       S('services', {
-        eyebrow: 'What I do', title: 'Three ways in', subtitle: '',
+        eyebrow: '', title: 'Three ways in', subtitle: '',
         items: [
           { title: 'Funnel diagnostic', description: 'Two weeks of data review and user interviews. You get a ranked list of the leaks worth fixing.', price: '', icon: 'search' },
-          { title: 'Experiment programme', description: 'I run your growth experiments end to end — hypothesis, design, analysis — alongside your team.', price: '', icon: 'chart' },
+          { title: 'Experiment programme', description: 'I run your growth experiments end to end alongside your team, from hypothesis to analysis.', price: '', icon: 'chart' },
           { title: 'Fractional head of growth', description: 'Two days a week of senior growth leadership while you hire full-time.', price: '', icon: 'compass' },
         ],
       }, { variant: 'cards', inNav: true }),
       S('pricing', {
-        eyebrow: 'Packages', title: 'Simple, fixed pricing', subtitle: 'No retainers you forget to cancel.',
+        eyebrow: '', title: 'Simple, fixed pricing', subtitle: 'No retainers you forget to cancel.',
         items: [
           { name: 'Diagnostic', price: '$6,500', period: 'fixed', description: 'Know exactly where to focus.', features: ['Data & analytics audit', '8 customer interviews', 'Prioritised roadmap', 'Readout with your leadership'], highlighted: false, ctaLabel: 'Book a diagnostic', ctaHref: '#contact' },
           { name: 'Programme', price: '$14,000', period: 'per month', description: 'Weekly experiments, measurable results.', features: ['Everything in Diagnostic', '2–4 experiments per month', 'Weekly reporting', 'Slack access'], highlighted: true, ctaLabel: 'Start a programme', ctaHref: '#contact' },
@@ -289,10 +289,10 @@ export const TEMPLATES = [
         note: 'All prices exclude tax. Three-month minimum for monthly engagements.',
       }, { variant: 'cards', anchor: 'pricing', inNav: true }),
       S('testimonials', {
-        eyebrow: 'Clients', title: 'What clients say', subtitle: '',
+        eyebrow: '', title: 'What clients say', subtitle: '',
         items: [
-          { quote: 'In six weeks Daniel found the onboarding step that was quietly killing our trials. Fixing it paid for the engagement ten times over.', name: 'Sofia Lindqvist', role: 'CEO, Tailspin Analytics', avatar: u('1544005313-94ddf0286df2', 200) },
-          { quote: 'Straight talk, rigorous analysis, no buzzwords. Exactly what our team needed.', name: 'Marcus Webb', role: 'VP Growth, Litware', avatar: u('1500648767791-00dcc994a43e', 200) },
+          { quote: 'Daniel found the onboarding step where we were losing most of our trials. It took him six weeks, and fixing it paid for the project.', name: 'Sofia Lindqvist', role: 'CEO, Tailspin Analytics', avatar: u('1544005313-94ddf0286df2', 200) },
+          { quote: 'He was clear about what the data could and couldn’t tell us, which made the decisions easier.', name: 'Marcus Webb', role: 'VP Growth, Litware', avatar: u('1500648767791-00dcc994a43e', 200) },
           { quote: 'Daniel taught us how to run experiments properly. We still use his playbook a year later.', name: 'Aiko Tanaka', role: 'Head of Product, Contoso', avatar: u('1534528741775-53994a69daeb', 200) },
         ],
       }, { variant: 'grid' }),
@@ -338,7 +338,7 @@ export const TEMPLATES = [
     sections: [
       S('personal_info', {
         photo: u('1534528741775-53994a69daeb', 700), name: 'Margaret Chen', title: 'Chief Operating Officer · Non-executive director',
-        bio: 'Twenty years scaling operations in regulated industries — from a 40-person start-up to a 6,000-person public company. I care about clear decisions and teams that outlast me.',
+        bio: 'Twenty years scaling operations in regulated industries, from a 40-person start-up to a 6,000-person public company. I care about clear decisions and teams that outlast me.',
         availability: '', location: 'Singapore', email: 'office@margaretchen.example', phone: '', resumeUrl: '',
       }, { variant: 'split' }),
       S('stats', {
@@ -356,8 +356,8 @@ export const TEMPLATES = [
       S('achievements', {
         eyebrow: '', title: 'Board & advisory', subtitle: '',
         items: [
-          { title: 'Non-executive director', issuer: 'Litware Health (SGX: LWH)', date: '2024 — Present', description: 'Chair of the risk committee.', url: '' },
-          { title: 'Advisory board', issuer: 'Women in Fintech Asia', date: '2020 — Present', description: '', url: '' },
+          { title: 'Non-executive director', issuer: 'Litware Health (SGX: LWH)', date: '2024 – Present', description: 'Chair of the risk committee.', url: '' },
+          { title: 'Advisory board', issuer: 'Women in Fintech Asia', date: '2020 – Present', description: '', url: '' },
           { title: 'COO of the Year', issuer: 'Asia Insurance Review', date: '2025', description: '', url: '' },
         ],
       }, { variant: 'list', tone: 'muted', inNav: true, anchor: 'board' }),
@@ -387,7 +387,7 @@ export const TEMPLATES = [
     sections: [
       S('personal_info', {
         photo: '', name: 'Dr. Amara Nwosu', title: 'Assistant Professor of Computational Biology',
-        bio: 'My lab develops machine-learning methods for reading the regulatory genome — and applies them to understand rare childhood diseases.',
+        bio: 'My lab develops machine-learning methods for reading the regulatory genome and applies them to understand rare childhood diseases.',
         availability: 'Recruiting PhD students for 2027', location: 'Department of Genomics, Northwind University', email: 'a.nwosu@northwind.example', phone: '', resumeUrl: '',
       }, { variant: 'split' }),
       S('about', {
@@ -408,7 +408,7 @@ export const TEMPLATES = [
         eyebrow: '', title: 'Path', subtitle: '',
         items: [
           { date: '2023', title: 'Assistant Professor', description: 'Northwind University' },
-          { date: '2019', title: 'Postdoctoral fellow', description: 'Fabrikam Institute — functional genomics' },
+          { date: '2019', title: 'Postdoctoral fellow', description: 'Fabrikam Institute, functional genomics' },
           { date: '2019', title: 'PhD, Computational Biology', description: 'Contoso University' },
         ],
       }, { variant: 'vertical', tone: 'muted' }),
@@ -416,7 +416,7 @@ export const TEMPLATES = [
         eyebrow: '', title: 'Grants & awards', subtitle: '',
         items: [
           { title: 'Early Career Investigator Award', issuer: 'Society for Computational Genomics', date: '2026', description: '', url: '' },
-          { title: 'R01 — Regulatory variants in craniofacial disorders', issuer: 'National Institutes of Health', date: '2025–2030', description: '', url: '' },
+          { title: 'R01: Regulatory variants in craniofacial disorders', issuer: 'National Institutes of Health', date: '2025–2030', description: '', url: '' },
         ],
       }, { variant: 'list' }),
       S('contact', {
@@ -456,9 +456,9 @@ export const TEMPLATES = [
     settings: { siteName: 'Leo Park', nav: { show: true, ctaLabel: 'Hire me', ctaHref: '#contact' } },
     sections: [
       S('hero_banner', {
-        eyebrow: 'CS student · graduating May 2027',
-        title: 'Hi, I’m Leo. I like building things people actually use.',
-        subtitle: 'Final-year computer science student at Contoso University, looking for a new-grad software role. Two internships, one hackathon win, a lot of side projects.',
+        eyebrow: 'CS student, graduating May 2027',
+        title: 'Hi, I’m Leo. I’m looking for my first software job.',
+        subtitle: 'Final-year computer science student at Contoso University, looking for a new-grad software role. I’ve done two internships and won a hackathon.',
         primaryLabel: 'See my projects', primaryHref: '#work', secondaryLabel: 'Get in touch', secondaryHref: '#contact',
       }),
       S('projects', {
@@ -507,8 +507,8 @@ export const TEMPLATES = [
     settings: { siteName: 'Studio Halden', nav: { show: true, ctaLabel: 'Start a project', ctaHref: '#contact' } },
     sections: [
       S('hero_banner', {
-        eyebrow: 'Brand & digital studio — Copenhagen',
-        title: 'We make brands that look like they mean it.',
+        eyebrow: 'Brand & digital studio in Copenhagen',
+        title: 'Brand identities and websites for cultural institutions.',
         subtitle: 'Studio Halden is a team of five designers and developers working with cultural institutions and ambitious start-ups.',
         primaryLabel: 'Our work', primaryHref: '#work', secondaryLabel: 'Say hello', secondaryHref: '#contact',
         image: u('1572044162444-ad60f128bdea', 2000), imageAlt: 'Colourful abstract design work on a wall',
@@ -516,7 +516,7 @@ export const TEMPLATES = [
       S('projects', {
         eyebrow: '', title: 'Recent projects', subtitle: '',
         items: [
-          { title: 'Alpine Ski House — rebrand', description: 'New identity, signage and booking site for a 60-year-old family resort.', role: 'Identity, web', year: '2026', image: u('1561736778-92e52a7769ef'), imageAlt: 'Brand identity sketches', tags: ['Identity', 'Web'], liveUrl: '', repoUrl: '' },
+          { title: 'Alpine Ski House rebrand', description: 'New identity, signage and booking site for a 60-year-old family resort.', role: 'Identity, web', year: '2026', image: u('1561736778-92e52a7769ef'), imageAlt: 'Brand identity sketches', tags: ['Identity', 'Web'], liveUrl: '', repoUrl: '' },
           { title: 'Fabrikam Museum of Design', description: 'Exhibition graphics and a digital guide for the spring show.', role: 'Exhibition', year: '2025', image: u('1559056199-641a0ac8b55e'), imageAlt: 'Design layouts pinned to a board', tags: ['Exhibition', 'App'], liveUrl: '', repoUrl: '' },
           { title: 'Contoso Coffee', description: 'Packaging and e-commerce for a roastery’s first retail line.', role: 'Packaging, e-commerce', year: '2025', image: u('1517248135467-4c7edcad34c4'), imageAlt: 'Warmly lit café interior', tags: ['Packaging', 'Shopify'], liveUrl: '', repoUrl: '' },
         ],
@@ -540,7 +540,7 @@ export const TEMPLATES = [
       }, { variant: 'grid', inNav: true }),
       S('testimonials', {
         eyebrow: '', title: '', subtitle: '',
-        items: [{ quote: 'Halden understood our history better than we did — and then gave us a future.', name: 'Ingrid Berg', role: 'Director, Alpine Ski House', avatar: '' }],
+        items: [{ quote: 'They read sixty years of our archive before they drew anything, and it shows in the result.', name: 'Ingrid Berg', role: 'Director, Alpine Ski House', avatar: '' }],
       }, { variant: 'spotlight', tone: 'muted' }),
       S('contact', {
         eyebrow: '', title: 'Start a project', subtitle: 'We take on four to six projects a year. Tell us about yours.',
@@ -563,7 +563,7 @@ export const TEMPLATES = [
     resume: { template: 'compact', font: 'sans' },
     name: 'One-pager',
     category: 'Essentials',
-    description: 'The essentials on one quiet page: who you are, what you’ve done, how to reach you.',
+    description: 'One page with who you are, what you’ve done and how to reach you.',
     bestFor: 'Anyone who wants to be online by tonight',
     theme: { mode: 'light', neutral: 'cool', accent: 'indigo', fonts: 'soft', radius: 'medium', buttons: 'match', width: 'narrow' },
     settings: { siteName: '', nav: { show: false, ctaLabel: '', ctaHref: '' } },
@@ -586,9 +586,9 @@ export const TEMPLATES = [
     settings: { siteName: 'Priya Raman', nav: { show: true, ctaLabel: 'Get in touch', ctaHref: '#contact' } },
     sections: [
       S('hero_banner', {
-        eyebrow: 'Senior Product Manager · Toronto',
-        title: 'I turn messy problems into products people actually adopt.',
-        subtitle: 'Nine years in B2B SaaS and marketplaces. I pair close customer work with ruthless prioritisation — and I write things down.',
+        eyebrow: 'Senior Product Manager in Toronto',
+        title: 'Product manager for B2B SaaS and marketplaces.',
+        subtitle: 'I’m Priya Raman. In nine years I’ve worked mostly on activation and pricing, starting from interviews with customers.',
         primaryLabel: 'Read the case studies', primaryHref: '#work', secondaryLabel: 'Get in touch', secondaryHref: '#contact',
       }),
       S('stats', {
@@ -601,7 +601,7 @@ export const TEMPLATES = [
         ],
       }, { variant: 'row', spacing: 'compact' }),
       S('projects', {
-        eyebrow: 'Case studies', title: 'Selected work', subtitle: 'Each one starts with the problem, not the feature.',
+        eyebrow: '', title: 'Selected work', subtitle: '',
         items: [
           { title: 'Self-serve onboarding for Fourth Coffee', description: 'Replaced a two-week sales-assisted setup with a guided flow. Activation tripled and support tickets per new account fell 58%.', role: 'Lead PM', year: '2026', tags: ['Growth', 'B2B SaaS'], image: u('1551288049-bebda4e38f71') },
           { title: 'Marketplace trust & safety', description: 'Introduced verified sellers and dispute mediation at Tailwind Traders. Chargebacks dropped 31% while GMV grew 18%.', role: 'Senior PM', year: '2024', tags: ['Marketplace', 'Risk'], image: u('1556742049-0cfed4f6a45d') },
@@ -612,7 +612,7 @@ export const TEMPLATES = [
         eyebrow: '', title: 'Working with Priya', subtitle: '',
         items: [
           { quote: 'Priya is the rare PM who makes engineers faster. Clear problems, honest trade-offs, no theatre.', name: 'Daniel Ortiz', role: 'Engineering Director, Fourth Coffee' },
-          { quote: 'She brought customers into every decision — and still shipped on time.', name: 'Aisha Bello', role: 'VP Product, Tailwind Traders' },
+          { quote: 'She brought customers into every decision and we still shipped on time.', name: 'Aisha Bello', role: 'VP Product, Tailwind Traders' },
         ],
       }, { variant: 'grid', tone: 'muted' }),
       S('experience', {
@@ -631,7 +631,7 @@ export const TEMPLATES = [
         ],
       }, { variant: 'groups' }),
       S('contact', { eyebrow: '', title: 'Let’s talk', subtitle: 'Open to Group PM roles in B2B SaaS. I reply within a day.', email: 'priya@example.com', phone: '', location: 'Toronto, Canada', formEnabled: false }, { variant: 'centered', tone: 'muted', inNav: true, anchor: 'contact' }),
-      R('personal_info', { name: 'Priya Raman', title: 'Senior Product Manager — B2B SaaS & marketplaces', bio: 'Product manager with nine years in B2B SaaS and marketplaces. Known for activation and pricing work backed by deep customer research.', location: 'Toronto, Canada', email: 'priya@example.com', phone: '' }),
+      R('personal_info', { name: 'Priya Raman', title: 'Senior Product Manager, B2B SaaS & marketplaces', bio: 'Product manager with nine years in B2B SaaS and marketplaces. Known for activation and pricing work backed by deep customer research.', location: 'Toronto, Canada', email: 'priya@example.com', phone: '' }),
       R('education', { title: 'Education', items: [{ degree: 'BMath, Computer Science', school: 'University of Waterloo', start: '2012', end: '2017', details: 'Co-op programme' }] }),
     ],
   },
@@ -641,20 +641,20 @@ export const TEMPLATES = [
     resume: { template: 'sidebar', font: 'plex', website: 'https://tomas.example.dev' },
     name: 'Data Scientist',
     category: 'Tech',
-    description: 'Projects framed as questions and answers, papers and talks, and a skills section that shows depth, not buzzwords.',
+    description: 'Projects framed as questions and answers, papers and talks, and a skills section that shows how well you know each tool.',
     bestFor: 'Data scientists, ML engineers, analysts, researchers in industry',
     theme: { mode: 'light', neutral: 'cool', accent: 'violet', fonts: 'grotesk', radius: 'medium', buttons: 'match', width: 'normal', motion: 'subtle' },
     settings: { siteName: 'Tomás Lindqvist', nav: { show: true, ctaLabel: 'Contact', ctaHref: '#contact' } },
     sections: [
       S('hero_banner', {
-        eyebrow: 'Data scientist · Stockholm',
-        title: 'Models are easy. Decisions are the hard part.',
-        subtitle: 'I build forecasting and experimentation systems that product and finance teams trust enough to act on.',
+        eyebrow: 'Data scientist in Stockholm',
+        title: 'Forecasting and experiments for product and finance teams.',
+        subtitle: 'I’m Tomás Lindqvist, a lead data scientist. I build demand forecasts and run the experimentation platform at my company.',
         primaryLabel: 'Projects', primaryHref: '#work', secondaryLabel: 'GitHub', secondaryHref: 'https://github.com',
         image: u('1551288049-bebda4e38f71'), imageAlt: 'Analytics dashboard on a laptop',
       }, { variant: 'split' }),
       S('projects', {
-        eyebrow: 'Projects', title: 'Questions I’ve answered', subtitle: '',
+        eyebrow: '', title: 'Questions I’ve answered', subtitle: '',
         items: [
           { title: 'How much stock should each store hold?', description: 'Hierarchical demand forecasting for 1,200 stores. Waste down 17%, stock-outs down 23%, in production for two years.', role: 'Lead DS', year: '2025', tags: ['Forecasting', 'Python', 'LightGBM'] },
           { title: 'Did the redesign actually work?', description: 'Built Woodgrove’s experimentation platform: CUPED variance reduction made tests 40% shorter. 300+ experiments a year now run on it.', role: 'DS', year: '2023', tags: ['A/B testing', 'Statistics'] },
@@ -671,7 +671,7 @@ export const TEMPLATES = [
         ],
       }, { variant: 'list', inNav: true, anchor: 'writing' }),
       S('skills', {
-        eyebrow: '', title: 'Toolbox', subtitle: 'Bars show where I’d happily lead, not where I’ve dabbled.',
+        eyebrow: '', title: 'Toolbox', subtitle: 'Longer bars mean more years of daily use.',
         items: [
           { name: 'Python', level: 95, group: 'Core' }, { name: 'SQL', level: 95, group: 'Core' }, { name: 'Statistics & experimentation', level: 90, group: 'Methods' }, { name: 'Forecasting', level: 90, group: 'Methods' },
           { name: 'Causal inference', level: 80, group: 'Methods' }, { name: 'dbt & Airflow', level: 75, group: 'Tools' }, { name: 'PyTorch', level: 65, group: 'Tools' }, { name: 'Spark', level: 60, group: 'Tools' },
@@ -687,7 +687,7 @@ export const TEMPLATES = [
       }, { variant: 'timeline' }),
       S('education', { eyebrow: '', title: 'Education', subtitle: '', items: [{ degree: 'MSc Statistics', school: 'Uppsala University', start: '2017', end: '2019', details: 'Thesis on Bayesian hierarchical forecasting' }, { degree: 'BSc Mathematics', school: 'Uppsala University', start: '2014', end: '2017', details: '' }] }, { variant: 'cards' }),
       S('contact', { eyebrow: '', title: 'Get in touch', subtitle: 'Happy to talk forecasting, experimentation or a new role.', email: 'tomas@example.dev', phone: '', location: 'Stockholm, Sweden', formEnabled: false }, { variant: 'split', tone: 'muted', inNav: true, anchor: 'contact' }),
-      R('personal_info', { name: 'Tomás Lindqvist', title: 'Lead Data Scientist — forecasting & experimentation', bio: 'Data scientist who builds forecasting and experimentation systems that teams trust enough to act on.', location: 'Stockholm, Sweden', email: 'tomas@example.dev', phone: '' }),
+      R('personal_info', { name: 'Tomás Lindqvist', title: 'Lead Data Scientist, forecasting & experimentation', bio: 'Data scientist who builds forecasting and experimentation systems that teams trust enough to act on.', location: 'Stockholm, Sweden', email: 'tomas@example.dev', phone: '' }),
     ],
   },
 
@@ -696,21 +696,21 @@ export const TEMPLATES = [
     resume: { template: 'elegant', font: 'garamond', website: 'https://studio-adeyemi.example' },
     name: 'Architect',
     category: 'Visual',
-    description: 'Wide, quiet and image-led. Full-bleed projects, a masonry sketchbook and a short practice statement.',
+    description: 'Wide and image-led. Full-bleed projects, a masonry sketchbook and a short practice statement.',
     bestFor: 'Architects, interior and landscape designers, set designers',
     theme: { mode: 'light', neutral: 'warm', accent: 'ink', fonts: 'elegant', radius: 'none', buttons: 'match', width: 'wide', motion: 'expressive' },
     settings: { siteName: 'Adeyemi Studio', nav: { show: true, ctaLabel: 'Enquiries', ctaHref: '#contact' } },
     sections: [
       S('hero_banner', {
-        eyebrow: 'Architecture & interiors · Lisbon',
-        title: 'Buildings that age well and feel calm on the inside.',
-        subtitle: 'Kemi Adeyemi leads a small practice working on homes, studios and civic spaces in Portugal and West Africa.',
+        eyebrow: 'Architecture & interiors in Lisbon',
+        title: 'Homes, studios and civic buildings in Portugal and West Africa.',
+        subtitle: 'Kemi Adeyemi runs a small practice in Lisbon that builds mostly with timber, stone and compressed earth.',
         primaryLabel: 'See projects', primaryHref: '#projects', secondaryLabel: '', secondaryHref: '',
         image: u('1506905925346-21bda4d32df4'), imageAlt: 'Mountain ridge at dawn',
       }, { variant: 'cover' }),
-      S('text_block', { title: '', content: 'We work slowly at the start and quickly at the end. Every project begins with a week on site — watching the light, the wind and how people move — before a single line is drawn.' }, { variant: 'large' }),
+      S('text_block', { title: '', content: 'Every project begins with a week on site. We record the light, the wind and how people move through the place before we start drawing.' }, { variant: 'large' }),
       S('projects', {
-        eyebrow: 'Projects', title: 'Built work', subtitle: '',
+        eyebrow: '', title: 'Built work', subtitle: '',
         items: [
           { title: 'Casa do Pinhal', description: 'A timber-and-lime house in a pine forest north of Lisbon. Passive cooling keeps it under 26°C without air conditioning.', role: 'Lead architect', year: '2025', tags: ['Residential', 'Timber'], image: u('1441974231531-c6227db76b6e') },
           { title: 'Ibadan Craft Library', description: 'A reading room and workshop for 300 apprentices, built with compressed earth blocks made on site.', role: 'Design architect', year: '2023', tags: ['Civic', 'Earth construction'], image: u('1469474968028-56623f02e42e') },
@@ -756,22 +756,22 @@ export const TEMPLATES = [
       S('hero_banner', {
         eyebrow: 'New album “Low Tide” out now',
         title: 'Songs for the long drive home.',
-        subtitle: 'Noah Vale writes quiet, cinematic folk — and plays it loud on stages across Europe.',
+        subtitle: 'Noah Vale is a folk singer-songwriter from Brighton, on tour across Europe this spring.',
         primaryLabel: 'Listen', primaryHref: '#listen', secondaryLabel: 'Tour dates', secondaryHref: '#shows',
       }),
       S('video_showcase', {
         eyebrow: '', title: 'Listen', subtitle: '',
         items: [
           { title: 'Low Tide (live)', url: 'https://vimeo.com/76979871', description: 'Recorded on the last night of the spring tour.' },
-          { title: 'Paper Lanterns — studio session', url: 'https://vimeo.com/22439234', description: '' },
+          { title: 'Paper Lanterns (studio session)', url: 'https://vimeo.com/22439234', description: '' },
         ],
       }, { variant: 'grid', inNav: true, anchor: 'listen' }),
       S('timeline', {
-        eyebrow: 'On tour', title: 'Upcoming shows', subtitle: '',
+        eyebrow: '', title: 'Upcoming shows', subtitle: '',
         items: [
           { date: '14 Feb', title: 'Paradiso, Amsterdam', description: 'With strings. Tickets on sale now.' },
           { date: '21 Feb', title: 'Lido, Berlin', description: '' },
-          { date: '02 Mar', title: 'Union Chapel, London', description: 'Sold out — waitlist open.' },
+          { date: '02 Mar', title: 'Union Chapel, London', description: 'Sold out. Waitlist open.' },
           { date: '10 Mar', title: 'Botanique, Brussels', description: '' },
         ],
       }, { variant: 'vertical', tone: 'muted', inNav: true, anchor: 'shows' }),
@@ -779,7 +779,7 @@ export const TEMPLATES = [
         eyebrow: '', title: 'Press', subtitle: '',
         items: [
           { quote: 'A voice that sounds like it’s been waiting years to be heard.', name: 'The Fictional Review', role: 'Four stars' },
-          { quote: 'Low Tide is the most quietly devastating record of the year.', name: 'Northwind Radio', role: 'Album of the week' },
+          { quote: 'Low Tide is his best record so far, and the strings are a big part of it.', name: 'Northwind Radio', role: 'Album of the week' },
         ],
       }, { variant: 'spotlight' }),
       S('newsletter', { title: 'Join the mailing list', subtitle: 'New songs, tour dates and the odd voice memo. Once a month at most.', buttonLabel: 'Sign me up', formAction: '', email: 'hello@noahvale.example', note: 'Unsubscribe any time.' }, { variant: 'card' }),
@@ -805,8 +805,8 @@ export const TEMPLATES = [
     sections: [
       S('hero_banner', {
         eyebrow: 'Growth & brand marketing',
-        title: 'Campaigns people remember. Numbers finance believes.',
-        subtitle: 'Camille Durand — ten years building brands and growth engines for consumer and fintech companies.',
+        title: 'Brand and growth marketing for consumer and fintech companies.',
+        subtitle: 'I’m Camille Durand. I’ve led brand and growth teams for ten years, most recently as Head of Brand & Growth.',
         primaryLabel: 'Campaigns', primaryHref: '#work', secondaryLabel: 'Get in touch', secondaryHref: '#contact',
       }),
       S('logos', { title: 'Brands I’ve worked with', items: [{ name: 'Fourth Coffee' }, { name: 'Woodgrove' }, { name: 'Tailwind Traders' }, { name: 'Alpine Ski House' }, { name: 'Contoso' }] }, { variant: 'row', spacing: 'compact' }),
@@ -852,15 +852,15 @@ export const TEMPLATES = [
     resume: { template: 'executive', font: 'geist', website: 'https://ravi.example.co' },
     name: 'Founder',
     category: 'Business',
-    description: 'A founder’s story in milestones: what you built, who backed it, what you learned — plus writing and a way to reach you.',
+    description: 'A founder’s story in milestones: what you built, who backed it, what you learned, plus writing and a way to reach you.',
     bestFor: 'Founders, CEOs, startup operators, angel investors',
     theme: { mode: 'light', neutral: 'cool', accent: 'forest', fonts: 'contemporary', radius: 'medium', buttons: 'match', width: 'normal', motion: 'subtle' },
     settings: { siteName: 'Ravi Menon', nav: { show: true, ctaLabel: 'Email me', ctaHref: '#contact' } },
     sections: [
       S('hero_banner', {
         eyebrow: 'Founder & CEO, Litware Health',
-        title: 'Building calmer software for overworked clinics.',
-        subtitle: 'Two companies, one exit, and a lot of lessons about selling to hospitals. Now helping 900 clinics spend less time on paperwork.',
+        title: 'I build software that cuts paperwork for clinics.',
+        subtitle: 'I’m Ravi Menon, founder of Litware Health. 900 clinics use our software. I sold my first company in healthcare too.',
         primaryLabel: 'The story so far', primaryHref: '#story', secondaryLabel: 'Writing', secondaryHref: '#writing',
         image: u('1507003211169-0a1dd7228f2d', 1000), imageAlt: 'Portrait of Ravi Menon',
       }, { variant: 'split' }),
@@ -875,7 +875,7 @@ export const TEMPLATES = [
       }, { variant: 'horizontal', inNav: true, anchor: 'story' }),
       S('about', {
         eyebrow: '', title: 'What I care about', subtitle: '',
-        content: 'Clinicians didn’t sign up to fill in forms. I build tools that give them that time back — and I try to build companies where people do the best work of their careers without burning out.\n\nOutside work I mentor first-time founders and write about selling into healthcare.',
+        content: 'Clinicians didn’t sign up to fill in forms. I build tools that give them that time back.\n\nOutside work I mentor first-time founders and write about selling into healthcare.',
         facts: [{ label: 'Based in', value: 'Bengaluru & London' }, { label: 'Companies', value: '2 founded, 1 exit' }, { label: 'Angel investments', value: '11' }],
       }, { variant: 'split', tone: 'muted' }),
       S('blog_posts', {

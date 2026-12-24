@@ -13,7 +13,7 @@ No account, no server, nothing uploaded.
 ![WCAG AA](https://img.shields.io/badge/contrast-WCAG_AA_verified-15803d)
 ![Works offline](https://img.shields.io/badge/works-offline-16140f)
 
-<img src="docs/screenshots/home.png" alt="BuildIt home page with an interactive hero: type your name, pick a colour and font, and watch your website and résumé update live" width="100%">
+<img src="docs/screenshots/home.png" alt="BuildIt home page: a headline, and a form that updates a live website preview as you type" width="100%">
 
 </div>
 
@@ -27,6 +27,7 @@ BuildIt treats your career as **one source of truth**. Your roles, projects, ski
 
 ## Highlights
 
+- **Always a next step.** A guide beside the page takes you from the template's example to your own site and résumé, says why each step matters, and only counts your own content.
 - **One story, two outputs.** Edit a job once and it updates on your website and every version of your résumé.
 - **Click and type, everywhere.** Every piece of text on the website canvas is editable in place: headings, project and job entries, quotes, prices, FAQs and button labels. You can reorder, duplicate or delete list entries on the page and replace images with a click. On the résumé paper, bullets work like a real document: Enter starts a new one and Backspace removes it.
 - **Colour that can't go wrong.** Pick any colour you like. Text shades are corrected automatically, and 24,480 automated checks prove every combination meets WCAG AA.
@@ -38,7 +39,7 @@ BuildIt treats your career as **one source of truth**. Your roles, projects, ski
 
 | | |
 |---|---|
-| <img src="docs/screenshots/try-it.png" alt="Interactive hero showing a live website preview updated with a typed name, forest accent and soft serif type"> **Try it live.** Type a name, pick a colour and font, and flip between website and résumé. | <img src="docs/screenshots/editor.png" alt="Editor with page outline, live canvas and section inspector"> **The editor.** Page outline, a real browser canvas, and a schema-driven inspector. |
+| <img src="docs/screenshots/try-it.png" alt="Home page demo showing a live website preview updated with a typed name, forest accent and soft serif type"> **Try it live.** Type a name, pick a colour and font, and flip between website and résumé. | <img src="docs/screenshots/editor.png" alt="Editor with page outline, live canvas and section inspector"> **The editor.** Page outline, a real browser canvas, and a schema-driven inspector. |
 | <img src="docs/screenshots/resume.png" alt="Modern two-column résumé with a QR code linking to the portfolio"> **Résumé mode.** Same content as a print-ready document, with an optional QR code. | <img src="docs/screenshots/job-match.png" alt="Job posting match showing 81% keyword coverage with GraphQL and Elixir missing"> **Tailor to a job.** Paste a posting to see covered and missing keywords. |
 | <img src="docs/screenshots/theme.png" alt="Theme panel with a custom pink accent automatically tuned for contrast"> **Any colour, always readable.** Custom accents are contrast-corrected live. | <img src="docs/screenshots/resume-executive.png" alt="Executive résumé design with a teal header band"> **Eight résumé designs.** Classic, Modern, Compact (ATS), Executive, Minimal, Timeline, Sidebar and Elegant — switch with live thumbnails of your own content. |
 | <img src="docs/screenshots/find-replace.png" alt="Find and replace dialog previewing three replacements in context"> **Find & replace** across everything, applied as one undo step. | <img src="docs/screenshots/device-preview.png" alt="Phone-width preview of a portfolio in the editor"> **True device preview** using real responsive breakpoints. |
@@ -53,9 +54,11 @@ BuildIt treats your career as **one source of truth**. Your roles, projects, ski
 - **Image focal points:** click the important part of a photo and every crop keeps it in view.
 - **Working contact forms** through Formspree, Getform or Basin (with a spam trap), or a `mailto:` fallback. Newsletter sign-ups connect to Buttondown, ConvertKit and similar.
 - **SEO and sharing:** page title and description with a live search-result preview, Open Graph tags, an auto-generated favicon, and JSON-LD `Person` data.
-- **Pre-flight checklist:** catches leftover sample text, placeholder emails, images without alt text, empty links and missing descriptions.
+- **Pre-flight checklist:** catches leftover sample text, single entries left over from the template, placeholder emails, images without alt text, buttons that go nowhere, links to sections that are missing or hidden, and missing descriptions.
 
 ### Résumé builder
+- **Your details, once.** One short form replaces the example person on the website and the résumé.
+- **Strong-line helper:** pick what you did and what changed, and BuildIt puts it together as one clear line. It can also rewrite a weak line from the review.
 - **Generated from your portfolio content.** Sections hidden on the website can still appear on the résumé.
 - **Edit on the page.** Names, headlines, roles, dates, bullets, skills, section headings and the cover letter are all click-to-type on the paper itself. Website content changes everywhere; the headline, summary and headings can differ per version.
 - **Eight designs**, switchable from a strip of live thumbnails, A4 or US Letter, with live page breaks, density, text size and margins.
@@ -74,7 +77,8 @@ BuildIt treats your career as **one source of truth**. Your roles, projects, ski
 - Autosave, 100-step undo with keystrokes merged into meaningful steps, and named or automatic **version history**.
 - **Command palette**, a full keyboard shortcut map, and a first-run guided tour you can replay.
 - **Copy and paste sections between portfolios**, plus find & replace that never touches links, images or focal points.
-- **Multi-tab safety:** editing the same portfolio in two tabs shows a clear "which version?" choice instead of silently overwriting.
+- **Multi-tab safety:** editing the same portfolio in two tabs pauses saving and asks which version to keep, instead of silently overwriting.
+- **Honest save status:** if the browser can't store your work, the editor says so, keeps retrying, offers a backup file, and warns you before you leave.
 - Private **share links** that carry the whole site, compressed, in the URL fragment (never sent to a server). Uploaded images are shrunk for the link, there's a QR code for short links, and you get a warning if the link points at `localhost`.
 
 ## Engineering highlights
@@ -113,7 +117,7 @@ Both are pure functions with no network calls.
 
 ### State, persistence and resilience
 - **Edits:** every change goes through one reducer with undo/redo. Rapid edits to the same field merge into a single history step.
-- **Saving:** autosave is debounced into IndexedDB (with a localStorage fallback and quota-error messaging). Restore points live in a separate object store.
+- **Saving:** [`lib/saver.js`](src/lib/saver.js) writes one save at a time, never reports "Saved" before the write has finished, and retries after a failure. localStorage is used only when IndexedDB can't be opened at all. Restore points live in a separate object store.
 - **Multiple tabs:** `BroadcastChannel` drives the live-updating preview tab and the multi-tab conflict detection.
 - **Failure containment:** each section is wrapped in an error boundary. Images fall back gracefully, and a stale code chunk after a deploy triggers one automatic reload.
 
@@ -123,8 +127,10 @@ A small custom Vite plugin ([`vite.config.js`](vite.config.js)) injects every bu
 ### Accessibility
 - WCAG AA contrast is enforced by construction, not by convention.
 - Semantic HTML and ARIA throughout: `role="switch"`, `role="slider"` for the focal-point picker, and `aria-current` in navigation.
-- Respects `prefers-reduced-motion`.
+- One motion system for the whole app (a single easing curve, with exits faster than entrances) that respects `prefers-reduced-motion`.
+- Dialogs hold keyboard focus and return it when they close; menus and option groups support arrow keys.
 - Keyboard access to every feature, including a keyboard-adjustable focal point.
+- New pages open at the top, and Back returns to the exact scroll position.
 
 ## Architecture
 
@@ -159,7 +165,7 @@ flowchart LR
 | Other | react-icons, qrcode-generator |
 | Storage | IndexedDB (localStorage fallback) |
 
-There are just **six runtime dependencies** and no backend. Everything else is written for this project, about 11,000 lines across 61 modules.
+There are just **six runtime dependencies** and no backend. Everything else is written for this project, about 14,300 lines across 77 modules.
 
 ## Getting started
 
@@ -199,7 +205,10 @@ Share links contain the address the app was opened from. Make them from the depl
 npm run lint             # ESLint
 npm run check:contrast   # 24,480 WCAG AA contrast checks across every theme combination
 npm run test:smoke       # server-side render of every template, section, variant and résumé design
+npm run build && npm run test:browser   # real-browser tests of saving, tabs, dialogs, links and scrolling
 ```
+
+The browser tests drive an installed Chrome or Edge directly, with no extra packages. They need Node.js 22 or later; set `CHROME_PATH` if the browser isn't found.
 
 The smoke suite renders all 17 templates in edit, preview and export modes and in light and dark themes. It renders every section type in every layout and tone, with sample and empty data, and every résumé design on both paper sizes. It also covers:
 - JSON round-trips, legacy-data migration and JSON Resume conversion
@@ -219,8 +228,8 @@ src/
   pages/      landing, templates, résumés, dashboard, editor, preview, résumé print, shared view, about
   store/      projects (IndexedDB), editor reducer with history & autosave, toasts
   lib/        theme & contrast, storage, export, share links, health checks, résumé,
-              job match, writing review, JSON Resume, find & replace, clipboard
-scripts/      contrast checker, smoke tests
+              job match, writing review, guide, sample detection, JSON Resume, find & replace, clipboard
+scripts/      contrast checker, smoke tests, browser tests
 public/       service worker, icons, manifest
 docs/         screenshots
 ```
@@ -244,6 +253,6 @@ docs/         screenshots
 
 Designed and built by **Ram Sharma**, full-stack developer.
 
-[GitHub](https://github.com/sharmaram25) · [LinkedIn](https://www.linkedin.com/in/ram-sharma-20rs02)
+[Portfolio](https://portfolio-ram-sharma.netlify.app/) · [GitHub](https://github.com/sharmaram25) · [LinkedIn](https://www.linkedin.com/in/ram-sharma-20rs02)
 
 <sub>All people and companies in the templates and screenshots are fictional.</sub>

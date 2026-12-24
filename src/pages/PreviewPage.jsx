@@ -3,10 +3,11 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { LuArrowLeft, LuPrinter, LuDownload, LuX } from 'react-icons/lu';
 import SiteRenderer, { siteName } from '../sections/SiteRenderer';
 import { useProjects } from '../store/projects';
+import { useToast } from '../store/toast';
 import { buildTokens } from '../lib/theme';
 import { buildHtml, exportFilename } from '../lib/exportHtml';
-import { useThemeFonts, Spinner } from '../ui';
-import { download } from '../lib/utils';
+import { useThemeFonts, LoadFailed, Spinner } from '../ui';
+import { download, scrollBehavior } from '../lib/utils';
 
 export function usePageBackground(theme) {
   useEffect(() => {
@@ -30,7 +31,7 @@ export function useAnchorScroll() {
       const el = document.getElementById(id);
       if (el) {
         e.preventDefault();
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
       }
     };
     document.addEventListener('click', onClick);
@@ -44,11 +45,29 @@ export default function PreviewPage() {
   const printMode = params.get('print') === '1';
   const projects = useProjects();
   const [project, setProject] = useState(undefined);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [bar, setBar] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const saveHtml = async () => {
+    setBusy(true);
+    try {
+      download(exportFilename(project), await buildHtml(project), 'text/html');
+    } catch (e) {
+      console.error(e);
+      toast.error('Couldn’t build the file. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     let alive = true;
-    const load = () => projects.get(id).then((p) => alive && setProject(p));
+    const load = () => projects.get(id).then(
+      (p) => alive && (setFailed(false), setProject(p)),
+      () => alive && setFailed(true)
+    );
     load();
     // Live-update when the editor (in another tab) saves
     const ch = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('buildit') : null;
@@ -57,7 +76,7 @@ export default function PreviewPage() {
       alive = false;
       ch?.close();
     };
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useThemeFonts(project?.theme?.fonts);
   usePageBackground(project?.theme);
@@ -76,6 +95,7 @@ export default function PreviewPage() {
     }
   }, [project?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (failed && !project) return <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />;
   if (project === undefined) return <div className="flex h-screen items-center justify-center"><Spinner className="h-5 w-5 text-ink-600" /></div>;
   if (project === null) {
     return (
@@ -97,7 +117,7 @@ export default function PreviewPage() {
           <span className="mr-2 hidden text-ink-300 sm:inline">Preview · updates as you edit</span>
           <Link to={`/editor/${project.id}`} className="btn btn-sm text-paper-50 hover:bg-white/10"><LuArrowLeft className="h-4 w-4" /> Editor</Link>
           <button onClick={() => window.print()} className="btn btn-sm text-paper-50 hover:bg-white/10"><LuPrinter className="h-4 w-4" /> PDF</button>
-          <button onClick={async () => download(exportFilename(project), await buildHtml(project), 'text/html')} className="btn btn-sm text-paper-50 hover:bg-white/10"><LuDownload className="h-4 w-4" /> HTML</button>
+          <button onClick={saveHtml} disabled={busy} className="btn btn-sm text-paper-50 hover:bg-white/10">{busy ? <Spinner /> : <LuDownload className="h-4 w-4" />} HTML</button>
           <button onClick={() => setBar(false)} className="icon-btn text-ink-300 hover:bg-white/10 hover:text-white" aria-label="Hide toolbar"><LuX className="h-4 w-4" /></button>
         </div>
       )}

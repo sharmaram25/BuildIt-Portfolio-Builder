@@ -16,11 +16,15 @@ import Canvas from '../editor/Canvas';
 import Inspector from '../editor/Inspector';
 import ExportDialog from '../editor/ExportDialog';
 import PreviewOverlay from '../editor/PreviewOverlay';
+import SaveBanner from '../editor/SaveBanner';
+import DetailsDialog from '../editor/DetailsDialog';
+import LineDialog from '../editor/LineDialog';
+import { ToolsProvider } from '../editor/tools';
 import { printResume, printSite } from '../lib/print';
 import { AddPanel, LayersPanel, ThemePanel, SettingsPanel, ChecklistPanel } from '../editor/panels';
 import { analyse } from '../lib/health';
 import { getDef } from '../sections/registry';
-import { Modal, Spinner, Kbd, mod } from '../ui';
+import { Modal, Spinner, Kbd, LoadFailed, mod } from '../ui';
 import { cx } from '../lib/utils';
 
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('buildit') : null;
@@ -28,14 +32,33 @@ const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('
 const TAB_ID = Math.random().toString(36).slice(2);
 
 const RAIL = [
-  { id: 'resume', label: 'Résumé design & export', icon: LuFileText, key: 'R', mode: 'resume' },
-  { id: 'add', label: 'Add section', icon: LuPlus, key: 'A' },
-  { id: 'layers', label: 'Page outline', icon: LuListTree, key: 'L' },
-  { id: 'theme', label: 'Theme', icon: LuPalette, key: 'T', mode: 'site' },
-  { id: 'settings', label: 'Site settings', icon: LuSettings2, key: ',', mode: 'site' },
-  { id: 'checklist', label: 'Launch checklist', icon: LuClipboardCheck, key: 'K', mode: 'site' },
-  { id: 'history', label: 'Version history', icon: LuHistory, key: 'H' },
+  { id: 'resume', label: 'Résumé design & export', short: 'Résumé', icon: LuFileText, key: 'R', mode: 'resume' },
+  { id: 'add', label: 'Add section', short: 'Add', icon: LuPlus, key: 'A' },
+  { id: 'layers', label: 'Page outline', short: 'Outline', icon: LuListTree, key: 'L' },
+  { id: 'theme', label: 'Theme', short: 'Theme', icon: LuPalette, key: 'T', mode: 'site' },
+  { id: 'settings', label: 'Site settings', short: 'Settings', icon: LuSettings2, key: ',', mode: 'site' },
+  { id: 'checklist', label: 'Launch checklist', short: 'Check', icon: LuClipboardCheck, key: 'K', mode: 'site' },
+  { id: 'history', label: 'Version history', short: 'History', icon: LuHistory, key: 'H' },
 ];
+
+// On small laptops only one side panel is open at a time, so the page itself stays readable
+const isWide = () => window.innerWidth >= 1200;
+
+function RailButton({ item, active, onClick, badge = 0 }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={active}
+      title={`${item.label} (${item.key})`}
+      aria-label={item.label}
+      className={cx('relative flex w-[60px] flex-col items-center gap-1 rounded-lg pb-1.5 pt-2 transition-colors', active ? 'bg-ink text-white' : 'text-ink-700 hover:bg-ink/[0.06] hover:text-ink')}
+    >
+      <item.icon aria-hidden="true" className="h-[18px] w-[18px]" />
+      <span className="text-[11px] font-medium leading-none">{item.short}</span>
+      {badge > 0 && <span className="absolute right-2 top-1 flex h-4 min-w-[16px] animate-pop items-center justify-center rounded-full bg-flame px-1 text-[10px] font-bold text-white">{badge > 9 ? '9+' : badge}</span>}
+    </button>
+  );
+}
 
 function ShortcutsDialog({ open, onClose }) {
   const rows = [
@@ -79,7 +102,7 @@ function Workspace({ initialMode }) {
   const editor = useEditor();
   const { project, selectedId, actions } = editor;
   const toast = useToast();
-  const [panel, setPanel] = useState(initialMode === 'resume' ? 'resume' : project.sections.length ? 'layers' : 'add');
+  const [panel, setPanel] = useState(!isWide() ? null : initialMode === 'resume' ? 'resume' : project.sections.length ? 'layers' : 'add');
   const [insertAt, setInsertAt] = useState(null);
   const [device, setDevice] = useState('desktop');
   const [exportOpen, setExportOpen] = useState(false);
@@ -96,28 +119,39 @@ function Workspace({ initialMode }) {
     if (!channel) return;
     const onMsg = (ev) => {
       const m = ev.data;
-      if (m?.type === 'saved' && m.id === project.id && m.tab !== TAB_ID) setConflict(true);
+      if (m?.type === 'saved' && m.id === project.id && m.tab !== TAB_ID) {
+        actions.pauseSaving(); // or the next autosave would overwrite the other tab before you've chosen
+        setConflict(true);
+      }
     };
     channel.addEventListener('message', onMsg);
     return () => channel.removeEventListener('message', onMsg);
-  }, [project.id]);
+  }, [project.id, actions]);
 
-  const loadLatest = async () => {
-    const latest = await projects.get(project.id);
-    if (latest) actions.restore(latest);
+  const keepMine = async () => {
     setConflict(false);
-    toast.success('Loaded the latest version from the other tab', { action: { label: 'Undo', onClick: actions.undo } });
+    actions.resumeSaving();
+    // Forced: this tab may have no unsaved edits, but the other tab's version is what's stored
+    if (await actions.flush({ force: true })) toast.success('Kept this version');
+  };
+  const loadLatest = async () => {
+    const latest = await projects.get(project.id).catch(() => null);
+    if (!latest) return toast.error('Couldn’t read the other version. This tab’s version is unchanged.');
+    actions.adopt(latest);
+    setConflict(false);
+    actions.resumeSaving();
+    toast.success('Loaded the version from the other tab', { action: { label: 'Undo', onClick: actions.undo } });
   };
 
   const copySelected = () => {
     const s = project.sections.find((x) => x.id === selectedId);
     if (!s) return;
-    if (copySection(s)) toast.success('Section copied — paste it here or in any other portfolio');
+    if (copySection(s)) toast.success('Section copied. Paste it here or in any other portfolio');
     else toast.error('That section is too large to copy (try smaller images).');
   };
   const paste = () => {
     const s = sectionFromClipboard();
-    if (!s) return toast.info('Nothing to paste yet — select a section and press Ctrl+C first.');
+    if (!s) return toast.info('Nothing to paste yet. Select a section and press Ctrl+C first.');
     const i = project.sections.findIndex((x) => x.id === selectedId);
     actions.insert(s, i >= 0 ? i + 1 : project.sections.length);
     toast.success('Section pasted');
@@ -126,15 +160,21 @@ function Workspace({ initialMode }) {
   const [frameDoc, setFrameDoc] = useState(null);
   const [mode, setModeState] = useState(() => initialMode || (sessionStorage.getItem(`buildit:mode:${project.id}`) === 'resume' ? 'resume' : 'site'));
   const [pages, setPages] = useState(1);
-  const [resumeDoc, setResumeDoc] = useState('resume');
+  const [resumeTab, setResumeTab] = useState('design');
+  const resumeDoc = resumeTab === 'letter' ? 'letter' : 'resume';
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [line, setLine] = useState(null); // the line helper: { issue } while open
   const setMode = (m) => {
     setModeState(m);
     sessionStorage.setItem(`buildit:mode:${project.id}`, m);
-    setPanel(m === 'resume' ? 'resume' : 'layers');
+    setPanel(!isWide() ? null : m === 'resume' ? 'resume' : 'layers');
   };
   useEffect(() => {
-    if (mode === 'resume' && panel === null) setPanel('resume');
+    if (mode === 'resume' && isWide()) setPanel('resume');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (selectedId && !isWide()) setPanel(null);
+  }, [selectedId]);
   const issues = useMemo(() => analyse(project).blocking, [project]);
 
   const openPanel = (id) => setPanel((p) => (p === id && id !== 'add' ? null : id));
@@ -173,7 +213,8 @@ function Workspace({ initialMode }) {
     }
     if (cmd && k === 's') {
       e.preventDefault();
-      actions.flush().then(() => toast.success('Saved'));
+      // A failure or a conflict already has its own banner
+      actions.flush().then((ok) => ok && toast.success('Saved'));
       return;
     }
     if (typing || document.querySelector('[role="dialog"]')) return;
@@ -233,18 +274,47 @@ function Workspace({ initialMode }) {
 
   const print = useCallback(
     (what) => {
+      const id = toast.info('Preparing your document…', { duration: 20000 });
       const run = what === 'site' ? printSite(project) : printResume(project, what === 'letter' ? 'letter' : 'resume');
       return run.catch((e) => {
         console.error(e);
         toast.error('Couldn’t open the print dialog. Please try again.');
-      });
+      }).finally(() => toast.dismiss(id));
     },
     [project, toast]
   );
 
   useEffect(() => {
-    document.title = `${project.name} — BuildIt`;
+    document.title = `${project.name} · BuildIt`;
   }, [project.name]);
+
+  /** Carries out a step from the guide (see lib/guide.js) or the command palette. */
+  const run = (a) => {
+    if (a.do === 'details') setDetailsOpen(true);
+    else if (a.do === 'select') actions.select(a.id, a.itemId);
+    else if (a.do === 'add') actions.add(a.type);
+    else if (a.do === 'panel') setPanel(a.panel);
+    else if (a.do === 'guide') {
+      actions.select(null);
+      if (!isWide()) setPanel(null);
+    } else if (a.do === 'publish') setExportOpen(true);
+    else if (a.do === 'pdf') print('resume');
+    else if (a.do === 'tab') {
+      if (mode !== 'resume') setMode('resume');
+      setPanel('resume');
+      setResumeTab(a.tab);
+    } else if (a.do === 'line') {
+      const exp = project.sections.filter((s) => s.type === 'experience');
+      if (exp.some((s) => s.data.items?.length)) setLine({ issue: a.issue || null });
+      else if (exp[0]) actions.itemOp(exp[0].id, 'items', 'add');
+      else actions.add('experience');
+    } else if (a.do === 'summary') {
+      const profile = project.sections.find((s) => s.type === 'personal_info');
+      if (profile && !project.resume.summary) actions.select(profile.id);
+      else run({ do: 'tab', tab: 'tailor' });
+    }
+  };
+  const tools = { mode, pages, run, openShortcuts: () => setShortcutsOpen(true) };
 
   const panels = {
     add: <AddPanel insertAt={insertAt} setInsertAt={setInsertAt} onClose={() => { setPanel(null); setInsertAt(null); }} />,
@@ -252,61 +322,43 @@ function Workspace({ initialMode }) {
     theme: <ThemePanel onClose={() => setPanel(null)} />,
     settings: <SettingsPanel onClose={() => setPanel(null)} />,
     checklist: <ChecklistPanel onClose={() => setPanel(null)} openPanel={setPanel} />,
-    resume: <ResumePanel onClose={() => setPanel(null)} pages={pages} doc={resumeDoc} setDoc={setResumeDoc} />,
+    resume: <ResumePanel onClose={() => setPanel(null)} pages={pages} tab={resumeTab} setTab={setResumeTab} />,
     history: <HistoryPanel onClose={() => setPanel(null)} />,
   };
 
   return (
+    <ToolsProvider value={tools}>
     <div className="flex h-screen flex-col overflow-hidden bg-paper">
       <TopBar onPreview={() => setPreviewOpen(true)} onPalette={() => setPaletteOpen(true)} mode={mode} setMode={setMode} device={device} setDevice={setDevice} onExport={() => setExportOpen(true)} onShortcuts={() => setShortcutsOpen(true)} />
+      <SaveBanner conflict={conflict} onKeepMine={keepMine} onLoadOther={loadLatest} />
       <div className="flex min-h-0 flex-1">
-        <nav data-tour="rail" aria-label="Editor tools" className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-ink/10 bg-white py-2.5">
+        <nav data-tour="rail" aria-label="Editor tools" className="flex w-[72px] shrink-0 flex-col items-center gap-1 border-r border-ink/10 bg-white py-2.5">
           {RAIL.filter((r) => (!r.mode || r.mode === mode) && r.id !== 'history').map((r) => (
-            <button
-              key={r.id}
-              onClick={() => (r.id === 'add' ? (panel === 'add' ? setPanel(null) : insert(null)) : openPanel(r.id))}
-              aria-pressed={panel === r.id}
-              title={`${r.label} (${r.key})`}
-              aria-label={r.label}
-              className={cx('relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors', panel === r.id ? 'bg-ink text-paper-50' : 'text-ink-600 hover:bg-ink/[0.06] hover:text-ink')}
-            >
-              <r.icon className="h-[18px] w-[18px]" />
-              {r.id === 'checklist' && issues > 0 && (
-                <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-flame px-1 text-[10px] font-bold text-white">{issues > 9 ? '9+' : issues}</span>
-              )}
-            </button>
+            <RailButton key={r.id} item={r} active={panel === r.id} badge={r.id === 'checklist' ? issues : 0} onClick={() => (r.id === 'add' ? (panel === 'add' ? setPanel(null) : insert(null)) : openPanel(r.id))} />
           ))}
           <div className="mt-auto" />
-          <button
-            onClick={() => openPanel('history')}
-            aria-pressed={panel === 'history'}
-            title="Version history (H)"
-            aria-label="Version history"
-            className={cx('flex h-10 w-10 items-center justify-center rounded-lg transition-colors', panel === 'history' ? 'bg-ink text-paper-50' : 'text-ink-600 hover:bg-ink/[0.06] hover:text-ink')}
-          >
-            <LuHistory className="h-[18px] w-[18px]" />
-          </button>
+          <RailButton item={RAIL.find((r) => r.id === 'history')} active={panel === 'history'} onClick={() => openPanel('history')} />
         </nav>
-        {panel && <aside className="w-[300px] shrink-0 animate-fade-in border-r border-ink/10 bg-white" aria-label="Editor panel">{panels[panel]}</aside>}
-        <div data-tour="canvas" className="relative flex min-w-0 flex-1">
-        {conflict && (
-          <div role="alert" className="absolute inset-x-4 top-4 z-30 flex animate-fade-up items-center gap-3 rounded-xl bg-ink px-4 py-3 text-[13px] text-paper-50 shadow-pop">
-            <span className="flex-1">This portfolio was just changed in another tab. Which version do you want to keep?</span>
-            <button onClick={loadLatest} className="btn btn-sm bg-white text-ink hover:bg-paper-100">Load the other tab’s version</button>
-            <button onClick={() => { setConflict(false); actions.flush(); }} className="btn btn-sm text-paper-50 hover:bg-white/10">Keep mine</button>
-          </div>
+        {panel && (
+          <aside className="w-[300px] shrink-0 overflow-hidden border-r border-ink/10 bg-white" aria-label="Editor panel">
+            <div key={panel} className="h-full animate-panel-in">{panels[panel]}</div>
+          </aside>
         )}
+        <div key={mode} data-tour="canvas" className="relative flex min-w-0 flex-1 animate-fade-in">
         {mode === 'resume' ? <ResumeCanvas onPages={setPages} doc={resumeDoc} /> : <Canvas device={device} onInsert={insert} onDocument={setFrameDoc} />}
         </div>
-        <Inspector />
+        <Inspector panelOpen={!!panel} />
       </div>
       <PreviewOverlay open={previewOpen} onClose={() => setPreviewOpen(false)} project={project} mode={mode} flush={actions.flush} resumeDoc={resumeDoc} />
       <ExportDialog onPrint={print} mode={mode} open={exportOpen} onClose={() => setExportOpen(false)} project={project} flush={actions.flush} onOpenChecklist={() => { setExportOpen(false); setPanel('checklist'); }} />
+      <DetailsDialog open={detailsOpen} onClose={() => setDetailsOpen(false)} />
+      <LineDialog open={!!line} issue={line?.issue} onClose={() => setLine(null)} />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <Tour open={tour.open} onClose={tour.close} />
       <FindReplace open={findOpen} onClose={() => setFindOpen(false)} />
-      <CommandPalette onPreview={() => setPreviewOpen(true)} onPrint={print} onFind={() => setFindOpen(true)} onCopy={copySelected} onPaste={paste} open={paletteOpen} onClose={() => setPaletteOpen(false)} mode={mode} setMode={setMode} setPanel={setPanel} setDevice={setDevice} onExport={() => setExportOpen(true)} />
+      <CommandPalette run={run} onPreview={() => setPreviewOpen(true)} onPrint={print} onFind={() => setFindOpen(true)} onCopy={copySelected} onPaste={paste} open={paletteOpen} onClose={() => setPaletteOpen(false)} mode={mode} setMode={setMode} setPanel={setPanel} setDevice={setDevice} onExport={() => setExportOpen(true)} />
     </div>
+    </ToolsProvider>
   );
 }
 
@@ -316,14 +368,19 @@ export default function EditorPage() {
   const initialMode = params.get('mode') === 'resume' ? 'resume' : params.get('mode') === 'site' ? 'site' : null;
   const projects = useProjects();
   const [project, setProject] = useState(undefined);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    projects.get(id).then((p) => alive && setProject(p));
+    projects.get(id).then(
+      (p) => alive && (setFailed(false), setProject(p)),
+      () => alive && setFailed(true)
+    );
     return () => {
       alive = false;
     };
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep onSave stable: projects.save changes identity whenever the list updates.
   const saveRef = useRef(projects.save);
@@ -333,6 +390,7 @@ export default function EditorPage() {
     channel?.postMessage({ type: 'saved', id: p.id, tab: TAB_ID });
   }, []);
 
+  if (failed && !project) return <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />;
   if (project === undefined) {
     return <div className="flex h-screen items-center justify-center bg-paper text-ink-600"><Spinner className="h-5 w-5" /></div>;
   }

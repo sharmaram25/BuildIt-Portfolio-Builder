@@ -35,7 +35,7 @@ export default function FindReplace({ open, onClose }) {
       open={open}
       onClose={onClose}
       title="Find & replace"
-      description="Across every section of your website and résumé — including hidden ones. Links and images are never changed."
+      description="Across every section of your website and résumé, including hidden ones. Links and images are never changed."
       size="lg"
       footer={
         <>

@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-import { LuCircleAlert, LuInfo, LuCircleCheck, LuGripVertical, LuPrinter, LuFileText, LuCopy, LuFileDown, LuPlus, LuLightbulb, LuCheck, LuTrash2, LuPencil, LuChevronDown, LuWandSparkles, LuFileJson, LuX } from 'react-icons/lu';
+import { LuCircleAlert, LuInfo, LuCircleCheck, LuGripVertical, LuPrinter, LuFileText, LuCopy, LuFileDown, LuPlus, LuLightbulb, LuCheck, LuTrash2, LuPencil, LuChevronDown, LuWandSparkles, LuFileJson, LuX, LuPenLine } from 'react-icons/lu';
 import { useEditor } from '../store/editor';
 import { useToast } from '../store/toast';
 import { PanelShell } from '../editor/panels';
-import { Segmented, Toggle, Menu } from '../ui';
+import { useTools } from '../editor/tools';
+import { resumeSample } from '../lib/guide';
+import { Segmented, Spinner, Toggle, Menu } from '../ui';
 import { normalizeResume, buildResume, draftLetter, letterToText, RESUME_BLOCKS, RESUME_TEMPLATES, RESUME_FONTS, PAPER, resumeToText, resumeToMarkdown, resumeTips } from '../lib/resume';
 import { matchKeywords } from '../lib/jobmatch';
 import { deriveAccent, normalizeHex } from '../lib/theme';
@@ -12,86 +14,10 @@ import { toJsonResume } from '../lib/jsonresume';
 import { reviewWriting, fixPatch } from '../lib/writing';
 import { placeCaret } from '../ui/InlineText';
 import { getDef, createSection } from '../sections/registry';
-import { download, slugify, cx, uid } from '../lib/utils';
+import { download, slugify, cx, uid, scrollBehavior } from '../lib/utils';
 import { siteName } from '../sections/SiteRenderer';
 import { printResume } from '../lib/print';
 import { findFit } from './fit';
-
-/** Tiny schematic of each résumé layout so the choice is visual, not a guess. */
-function TemplateGlyph({ id }) {
-  const bar = (w, extra = '') => <span className={cx('block h-[3px] rounded-full bg-ink/25', extra)} style={{ width: w }} />;
-  if (id === 'modern') {
-    return (
-      <span className="flex h-full gap-1.5 p-2">
-        <span className="flex w-[34%] flex-col gap-1 border-r border-ink/10 pr-1.5">{bar('80%', 'bg-flame/70')}{bar('60%')}{bar('70%')}{bar('50%')}</span>
-        <span className="flex flex-1 flex-col gap-1">{bar('70%', '!bg-ink/60 h-[5px]')}{bar('90%')}{bar('85%')}{bar('60%')}{bar('90%')}</span>
-      </span>
-    );
-  }
-  if (id === 'executive') {
-    return (
-      <span className="flex h-full flex-col">
-        <span className="flex h-[38%] items-center bg-ink/70 px-2"><span className="block h-[5px] w-1/2 rounded-full bg-white/80" /></span>
-        <span className="flex flex-1 flex-col gap-1 p-2">{bar('90%')}{bar('75%')}{bar('85%')}</span>
-      </span>
-    );
-  }
-  if (id === 'sidebar') {
-    return (
-      <span className="flex h-full">
-        <span className="flex w-[36%] flex-col gap-1 bg-flame/15 p-2">{bar('85%', '!bg-ink/60 h-[5px]')}{bar('60%', 'bg-flame/70')}{bar('70%')}{bar('55%')}</span>
-        <span className="flex flex-1 flex-col gap-1 p-2">{bar('50%', '!bg-ink/50')}{bar('90%')}{bar('85%')}{bar('60%')}{bar('90%')}</span>
-      </span>
-    );
-  }
-  if (id === 'timeline') {
-    return (
-      <span className="flex h-full flex-col gap-1 p-2">
-        {bar('55%', '!bg-ink/60 h-[5px]')}
-        <span className="block h-[2px] w-full bg-flame/60" />
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="mt-0.5 flex items-center gap-1.5">
-            <span className="block h-[3px] w-[18%] rounded-full bg-ink/20" />
-            <span className="block h-1.5 w-1.5 shrink-0 rounded-full bg-flame/70" />
-            <span className="block h-[3px] flex-1 rounded-full bg-ink/25" />
-          </span>
-        ))}
-      </span>
-    );
-  }
-  if (id === 'minimal') {
-    return (
-      <span className="flex h-full flex-col gap-1 p-2.5">
-        {bar('60%', '!bg-ink/40 h-[6px]')}
-        {bar('35%')}
-        {[0, 1].map((i) => (
-          <span key={i} className="mt-1.5 flex gap-2">
-            <span className="block h-[3px] w-[16%] rounded-full bg-flame/60" />
-            <span className="flex flex-1 flex-col gap-1">{bar('90%')}{bar('70%')}</span>
-          </span>
-        ))}
-      </span>
-    );
-  }
-  if (id === 'elegant') {
-    return (
-      <span className="flex h-full flex-col items-center gap-1 p-2">
-        {bar('50%', '!bg-ink/50 h-[5px]')}
-        {bar('30%', 'bg-flame/60')}
-        <span className="mt-1 flex w-full items-center gap-1"><span className="h-px flex-1 bg-ink/20" /><span className="block h-[3px] w-1/4 rounded-full bg-ink/40" /><span className="h-px flex-1 bg-ink/20" /></span>
-        {bar('90%')}{bar('80%')}
-      </span>
-    );
-  }
-  return (
-    <span className={cx('flex h-full flex-col gap-1 p-2', id === 'classic' && 'items-center')}>
-      {bar('55%', '!bg-ink/60 h-[5px]')}
-      {bar('40%', id === 'classic' ? 'bg-flame/70' : '')}
-      <span className="mt-1 block h-px w-full bg-ink/15" />
-      {bar('90%')}{bar('80%')}{bar('85%')}
-    </span>
-  );
-}
 
 // ---------------------------------------------------------------- versions
 function VersionBar({ cfg }) {
@@ -107,7 +33,7 @@ function VersionBar({ cfg }) {
     if (!n) return setNaming(null);
     if (naming === 'new') {
       actions.resumeNew(n);
-      toast.success(`Created “${n}” — tailor it without touching your other versions`);
+      toast.success(`Created “${n}”. Edits here won’t change your other versions`);
     } else actions.resume({ name: n });
     setNaming(null);
   };
@@ -115,7 +41,7 @@ function VersionBar({ cfg }) {
   if (naming) {
     return (
       <form onSubmit={submit} className="flex gap-1.5">
-        <input autoFocus className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={naming === 'new' ? 'e.g. Acme — Senior Designer' : 'Version name'} maxLength={50} aria-label="Version name" />
+        <input autoFocus className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={naming === 'new' ? 'e.g. Acme, Senior Designer' : 'Version name'} maxLength={50} aria-label="Version name" />
         <button type="submit" className="btn btn-sm btn-primary h-[34px]">{naming === 'new' ? 'Create' : 'Save'}</button>
         <button type="button" onClick={() => setNaming(null)} className="icon-btn h-[34px]" aria-label="Cancel"><LuX className="h-4 w-4" /></button>
       </form>
@@ -127,8 +53,8 @@ function VersionBar({ cfg }) {
       <Menu
         align="left"
         width="w-[268px]"
-        trigger={({ toggle }) => (
-          <button onClick={toggle} className="flex h-[34px] min-w-0 flex-1 items-center gap-2 rounded-md border border-ink/15 bg-white px-2.5 text-left text-[13px] hover:border-ink/30" aria-label="Choose résumé version">
+        trigger={(props) => (
+          <button {...props} className="flex h-[34px] min-w-0 flex-1 items-center gap-2 rounded-md border border-ink/15 bg-white px-2.5 text-left text-[13px] hover:border-ink/30" aria-label="Choose résumé version">
             <span className="min-w-0 flex-1 truncate font-medium text-ink">{cfg.name}</span>
             <span className="shrink-0 text-[11.5px] text-ink-600">{versions.length + 1} version{versions.length ? 's' : ''}</span>
             <LuChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-500" />
@@ -165,18 +91,11 @@ function DesignTab({ cfg, pages, model }) {
   return (
     <div className="space-y-6">
       <div>
-        <p className="field-label">Design</p>
-        <div className="grid grid-cols-2 gap-2">
-          {Object.entries(RESUME_TEMPLATES).map(([id, t]) => (
-            <button key={id} onClick={() => set({ template: id })} aria-pressed={cfg.template === id} title={t.note} className="group text-left">
-              <span className={cx('block aspect-[4/3] overflow-hidden rounded-lg border bg-white transition-colors', cfg.template === id ? 'border-ink ring-1 ring-ink' : 'border-ink/15 group-hover:border-ink/35')}>
-                <TemplateGlyph id={id} />
-              </span>
-              <span className="mt-1 flex items-center gap-1 text-[12px] font-medium text-ink">{cfg.template === id && <LuCheck className="h-3 w-3" />}{t.label}</span>
-            </button>
-          ))}
-        </div>
-        <p className="field-hint">{RESUME_TEMPLATES[cfg.template]?.note}</p>
+        <label className="field-label" htmlFor="rdesign">Design</label>
+        <select id="rdesign" value={cfg.template} onChange={(e) => set({ template: e.target.value })} className="input">
+          {Object.entries(RESUME_TEMPLATES).map(([id, t]) => <option key={id} value={id}>{t.label}</option>)}
+        </select>
+        <p className="field-hint">{RESUME_TEMPLATES[cfg.template]?.note} Compare all eight above the page.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -214,7 +133,7 @@ function DesignTab({ cfg, pages, model }) {
                 set(r.patch);
                 const changed = [r.patch.density === 'compact' && 'compact spacing', r.patch.scale < 100 && `${r.patch.scale}% text`, r.patch.margin === 'narrow' && 'narrow margins', r.patch.maxProjects < (cfg.maxProjects || 99) && `${r.patch.maxProjects} project${r.patch.maxProjects > 1 ? 's' : ''}`].filter(Boolean);
                 if (r.fits) toast.success(changed.length ? `Fits on ${n} page${n > 1 ? 's' : ''} with ${changed.join(', ')}` : `Already fits on ${n} page${n > 1 ? 's' : ''} at full size`);
-                else toast.info(`Still ${r.pages} pages at the tightest settings — hide a few entries (hover one and click the eye) or shorten bullets.`);
+                else toast.info(`Still ${r.pages} pages at the tightest settings. Hide a few entries (hover one and click the eye) or shorten bullets.`);
               }}
               title={`Adjust spacing, text size, margins and projects until it fits on ${n} page${n > 1 ? 's' : ''}`}
             >
@@ -248,7 +167,7 @@ function DesignTab({ cfg, pages, model }) {
       )}
 
       <div className="border-t border-ink/10 pt-5">
-        <p className="eyebrow">Sections</p>
+        <p className="group-label">Sections</p>
         <p className="mb-2 mt-1 text-[11.5px] text-ink-600">Drag to reorder, rename headings, switch sections on or off. Sections hidden on your website can still appear here.</p>
         <DragDropContext onDragEnd={onDragEnd}>
           <Droppable droppableId="resume-order">
@@ -369,7 +288,7 @@ function TailorTab({ cfg, model }) {
     const item = { id: uid(), name: term, group: '', level: 70 };
     if (skills) actions.data(skills.id, { items: [...(skills.data.items || []), item] });
     else actions.insert({ ...createSection('skills', { title: 'Skills', items: [item] }), hidden: true });
-    toast.success(`Added “${term}” to your skills — only add skills you genuinely have`);
+    toast.success(`Added “${term}” to your skills. Only keep it if it’s true`);
   };
 
   const tone = !result ? '' : result.score >= 70 ? 'text-emerald-800' : result.score >= 45 ? 'text-amber-800' : 'text-red-700';
@@ -393,7 +312,7 @@ function TailorTab({ cfg, model }) {
       </div>
 
       <div className="border-t border-ink/10 pt-5">
-        <p className="eyebrow">Job posting match</p>
+        <p className="group-label">Job posting match</p>
         <label className="field-label mt-2" htmlFor="jd">Paste the job description</label>
         <textarea id="jd" rows={6} className="input resize-y text-[12.5px] leading-relaxed" value={cfg.jobDescription} onChange={(e) => set({ jobDescription: e.target.value }, 'jd')} placeholder="Copy the full posting from the job site and paste it here." />
         <p className="field-hint">Checked on your device. Nothing is sent anywhere.</p>
@@ -419,7 +338,7 @@ function TailorTab({ cfg, model }) {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-[11.5px] leading-snug text-ink-600">Where it’s true, work these words into your experience bullets — that reads better than a long skills list.</p>
+                <p className="mt-2 text-[11.5px] leading-snug text-ink-600">Where it’s true, work these words into your experience bullets. That reads better than a long skills list.</p>
               </>
             )}
             {result.matched.length > 0 && (
@@ -448,17 +367,29 @@ function showLine(issue) {
   const els = Array.from(document.querySelectorAll('.resume-paper .resume-editable'));
   const el = els.find((e) => e.textContent.trim() === issue.quote.trim()) || els.find((e) => e.textContent.includes(issue.quote.slice(0, 30)));
   if (!el) return;
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
   placeCaret(el, true);
   el.animate?.([{ backgroundColor: 'rgba(194,65,12,0.25)' }, { backgroundColor: 'transparent' }], { duration: 1400 });
 }
 
 function ReviewTab() {
   const { project, actions } = useEditor();
-  const { issues, bullets, withNumbers, score } = useMemo(() => reviewWriting(project), [project]);
+  const { run } = useTools();
+  const { issues, bullets, withNumbers, score, sample, partly } = useMemo(() => reviewWriting(project), [project]);
   const warn = issues.filter((i) => i.level === 'warn');
+  const exp = project.sections.find((s) => s.type === 'experience');
+  if (sample) {
+    return (
+      <div className="rounded-xl bg-paper-100 p-4">
+        <p className="text-[14px] font-semibold text-ink">The review starts with your own words</p>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-ink-700">These jobs are still the template’s example. Replace one with yours and BuildIt will check the wording, tense and results as you type.</p>
+        <button className="btn btn-md btn-primary mt-4 w-full" onClick={() => run({ do: 'select', id: exp.id })}>Edit my experience</button>
+      </div>
+    );
+  }
   return (
     <div className="space-y-5">
+      {partly && <p className="rounded-lg bg-amber-50 p-3 text-[12.5px] leading-snug text-amber-950 ring-1 ring-amber-200">Some jobs here are still from the template, so this review includes them.</p>}
       <div className="rounded-lg border border-ink/10 bg-white p-3">
         <div className="flex items-baseline justify-between">
           <p className="text-[13px] font-semibold text-ink">Measurable results</p>
@@ -467,17 +398,18 @@ function ReviewTab() {
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={score ?? 0} aria-label="Lines with a measurable result">
           <div className={cx('h-full rounded-full transition-[width] duration-500', (score ?? 0) >= 50 ? 'bg-emerald-700' : 'bg-amber-600')} style={{ width: `${score ?? 0}%` }} />
         </div>
-        <p className="mt-2 text-[11.5px] leading-snug text-ink-600">Experience lines that include a number — people, %, money, time. Recruiters skim for these first.</p>
+        <p className="mt-2 text-[11.5px] leading-snug text-ink-600">Experience lines that include a number: people, %, money, time. Recruiters skim for these first.</p>
+        <button className="btn btn-sm btn-secondary mt-3 w-full" onClick={() => run({ do: 'line' })}><LuPenLine className="h-3.5 w-3.5" /> Write a strong line</button>
       </div>
 
       {!issues.length ? (
         <div className="flex gap-2.5 rounded-lg bg-emerald-50 p-3 text-[12.5px] text-emerald-900 ring-1 ring-emerald-200">
           <LuCircleCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-          {bullets ? 'No common writing problems found. Nicely done.' : 'Add experience with a few bullet points and it will be reviewed here.'}
+          {bullets ? 'No common writing problems found. Your lines are clear and direct.' : 'Add experience with a few bullet points and it will be reviewed here.'}
         </div>
       ) : (
         <div>
-          <p className="eyebrow">{warn.length ? `${warn.length} to fix · ${issues.length - warn.length} to consider` : `${issues.length} to consider`}</p>
+          <p className="group-label">{warn.length ? `${warn.length} to fix · ${issues.length - warn.length} to consider` : `${issues.length} to consider`}</p>
           <ul className="mt-2 space-y-1.5">
             {issues.map((i) => (
               <li key={i.id} className="rounded-lg border border-ink/10 bg-white p-2.5">
@@ -487,6 +419,11 @@ function ReviewTab() {
                 </p>
                 <p className="mt-1 text-[12px] leading-snug text-ink-700">{i.detail}</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {['Weak opener', 'Few measurable results'].includes(i.title) && i.itemId && (
+                    <button className="inline-flex items-center gap-1 rounded-md bg-ink px-2 py-1 text-[11.5px] font-semibold text-paper-50 hover:bg-ink-800" onClick={() => run({ do: 'line', issue: i })}>
+                      <LuPenLine className="h-3 w-3" /> Rewrite with help
+                    </button>
+                  )}
                   {i.fix && fixPatch(project, i) && (
                     <button
                       className="inline-flex items-center gap-1 rounded-md bg-ink px-2 py-1 text-[11.5px] font-semibold text-paper-50 hover:bg-ink-800"
@@ -557,7 +494,7 @@ function LetterTab({ cfg, fileBase }) {
             <LuWandSparkles className="h-3.5 w-3.5" /> Start from a draft of my experience
           </button>
         )}
-        <p className="field-hint">The draft uses your own summary, latest role and skills. Replace anything in [brackets] — and make it sound like you.</p>
+        <p className="field-hint">The draft uses your own summary, latest role and skills. Replace anything in [brackets] and put it in your own words.</p>
       </div>
       <div>
         <label className="field-label" htmlFor="lclose">Sign-off</label>
@@ -565,7 +502,7 @@ function LetterTab({ cfg, fileBase }) {
       </div>
       <div className="grid grid-cols-2 gap-1.5 border-t border-ink/10 pt-4">
         <button
-          onClick={() => printResume(project, 'letter').catch(() => toast.error('Couldn’t open the print dialog — try again.'))}
+          onClick={() => printResume(project, 'letter').catch(() => toast.error('Couldn’t open the print dialog. Try again.'))}
           className="btn btn-sm btn-primary"
         >
           <LuPrinter className="h-3.5 w-3.5" /> Letter PDF
@@ -589,27 +526,34 @@ function LetterTab({ cfg, fileBase }) {
 }
 
 // ---------------------------------------------------------------- panel
-export default function ResumePanel({ onClose, pages, doc, setDoc }) {
+export default function ResumePanel({ onClose, pages, tab, setTab }) {
   const { project } = useEditor();
   const toast = useToast();
   const cfg = normalizeResume(project.resume);
   const model = useMemo(() => buildResume(project), [project]);
   const tips = useMemo(() => resumeTips(project, pages), [project, pages]);
-  const [tab, setTabState] = useState(doc === 'letter' ? 'letter' : 'design');
+  const { run } = useTools();
+  const sample = useMemo(() => resumeSample(project), [project]);
   const fileBase = `${slugify(model.header.name || siteName(project))}-resume`;
-  const setTab = (t) => {
-    setTabState(t);
-    setDoc?.(t === 'letter' ? 'letter' : 'resume');
+  const save = (ext, text, type) => {
+    download(`${fileBase}.${ext}`, text, type);
+    toast.success(`Saved ${fileBase}.${ext} to your downloads`);
   };
 
-  const printPdf = () => printResume(project, 'resume').catch(() => toast.error('Couldn’t open the print dialog — try again.'));
+  const [printing, setPrinting] = useState(false);
+  const printPdf = () => {
+    setPrinting(true);
+    printResume(project, 'resume')
+      .catch(() => toast.error('Couldn’t open the print dialog. Try again.'))
+      .finally(() => setPrinting(false));
+  };
 
   const copyText = async () => {
     try {
       await navigator.clipboard.writeText(resumeToText(project));
-      toast.success('Plain-text résumé copied — paste it into application forms');
+      toast.success('Plain-text résumé copied. Paste it into application forms');
     } catch {
-      toast.error('Copy failed. Use “Download .txt” instead.');
+      toast.error('Copy failed. Choose “Plain text” instead.');
     }
   };
 
@@ -618,18 +562,28 @@ export default function ResumePanel({ onClose, pages, doc, setDoc }) {
       <div className="space-y-4 border-b border-ink/10 px-4 py-4">
         <VersionBar cfg={cfg} />
         <div className="space-y-1.5">
-          <button onClick={printPdf} className="btn btn-md btn-accent w-full"><LuPrinter className="h-4 w-4" /> Download résumé PDF</button>
-          <div className="grid grid-cols-4 gap-1.5">
-            <button onClick={copyText} className="btn btn-sm btn-secondary px-0" title="Copy as plain text"><LuCopy className="h-3.5 w-3.5" /> Text</button>
-            <button onClick={() => download(`${fileBase}.txt`, resumeToText(project))} className="btn btn-sm btn-secondary px-0" title="Download plain text (.txt)"><LuFileText className="h-3.5 w-3.5" /> .txt</button>
-            <button onClick={() => download(`${fileBase}.md`, resumeToMarkdown(project), 'text/markdown')} className="btn btn-sm btn-secondary px-0" title="Download Markdown (.md)"><LuFileDown className="h-3.5 w-3.5" /> .md</button>
-            <button onClick={() => download(`${fileBase}.json`, JSON.stringify(toJsonResume(project), null, 2), 'application/json')} className="btn btn-sm btn-secondary px-0" title="Download JSON Resume (works with other résumé tools)"><LuFileJson className="h-3.5 w-3.5" /> JSON</button>
-          </div>
+          <button onClick={printPdf} disabled={printing} className="btn btn-md btn-accent w-full">{printing ? <Spinner /> : <LuPrinter className="h-4 w-4" />} {printing ? 'Preparing…' : 'Download résumé PDF'}</button>
+          <Menu
+            align="left"
+            width="w-full"
+            trigger={(props) => <button {...props} className="btn btn-md btn-secondary w-full">Other formats <LuChevronDown aria-hidden="true" className="h-4 w-4 text-ink-500" /></button>}
+            items={[
+              { label: 'Copy for an application form', icon: LuCopy, onClick: copyText },
+              { label: 'Plain text (.txt)', icon: LuFileText, onClick: () => save('txt', resumeToText(project)) },
+              { label: 'Markdown (.md)', icon: LuFileDown, onClick: () => save('md', resumeToMarkdown(project), 'text/markdown') },
+              { label: 'JSON Resume, for other tools', icon: LuFileJson, onClick: () => save('json', JSON.stringify(toJsonResume(project), null, 2), 'application/json') },
+            ]}
+          />
+          {sample > 0 && (
+            <p className="flex items-start gap-1.5 pt-1.5 text-[12.5px] leading-snug text-amber-900">
+              <LuCircleAlert aria-hidden="true" className="mt-px h-3.5 w-3.5 shrink-0 text-amber-700" /> <span>Some of this is still example text. <button className="font-semibold underline underline-offset-2" onClick={() => run({ do: 'guide' })}>See what’s left</button></span>
+            </p>
+          )}
         </div>
         <Segmented value={tab} onChange={setTab} label="Résumé panel section" options={[{ value: 'design', label: 'Design' }, { value: 'tailor', label: 'Tailor' }, { value: 'review', label: 'Review' }, { value: 'letter', label: 'Letter' }]} />
       </div>
 
-      <div className="px-4 py-5">
+      <div key={tab} className="animate-fade-up px-4 py-5">
         {tab === 'design' && <DesignTab cfg={cfg} pages={pages} model={model} />}
         {tab === 'tailor' && <TailorTab cfg={cfg} model={model} />}
         {tab === 'review' && <ReviewTab />}

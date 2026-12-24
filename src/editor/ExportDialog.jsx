@@ -3,7 +3,7 @@ import { LuDownload, LuPrinter, LuLink, LuFileJson, LuCopy, LuCheck, LuCircleAle
 import QrCode from '../resume/QrCode';
 import { resumeToText, resumeToMarkdown, buildResume } from '../lib/resume';
 import { toJsonResume } from '../lib/jsonresume';
-import { Modal, Spinner } from '../ui';
+import { Collapse, Modal, Spinner } from '../ui';
 import { useToast } from '../store/toast';
 import { buildSite, exportFilename } from '../lib/exportHtml';
 import { Toggle } from '../ui';
@@ -13,7 +13,7 @@ import { analyse } from '../lib/health';
 import { download, bytes, cx, slugify } from '../lib/utils';
 
 const HOSTS = [
-  { name: 'Netlify Drop', steps: 'Rename the file to index.html, put it in a folder, and drag the folder onto app.netlify.com/drop. You get a live URL in seconds — free.' },
+  { name: 'Netlify Drop', steps: 'Rename the file to index.html, put it in a folder, and drag the folder onto app.netlify.com/drop. You get a live URL in seconds, for free.' },
   { name: 'GitHub Pages', steps: 'Create a repository, upload the file as index.html, then turn on Pages in Settings → Pages. Free, and works with a custom domain.' },
   { name: 'Vercel / Cloudflare Pages', steps: 'Create a new project from a folder containing index.html. Both have free plans and support custom domains.' },
   { name: 'Your own hosting', steps: 'Upload index.html to your web host’s public folder (often public_html) with their file manager or FTP.' },
@@ -30,7 +30,7 @@ function Option({ icon: Icon, title, description, children, active, onClick }) {
         </span>
         <LuChevronRight aria-hidden="true" className={cx('mt-2.5 h-4 w-4 shrink-0 text-ink-500 transition-transform', active && 'rotate-90')} />
       </button>
-      {active && <div className="px-4 pb-4 pl-[66px]">{children}</div>}
+      <Collapse open={active}><div className="px-4 pb-4 pl-[66px]">{children}</div></Collapse>
     </div>
   );
 }
@@ -47,6 +47,9 @@ export default function ExportDialog({ open, onClose, project, onOpenChecklist, 
   const [slim, setSlim] = useState(true);
   const [showQr, setShowQr] = useState(false);
   const { blocking } = analyse(project);
+  // A link or report describes the project it was made from; never present it as current after an edit
+  const shareStale = !!share && share.project !== project;
+  const reportShown = report && report.project === project ? report : null;
   useEffect(() => {
     if (open) setActive(mode === 'resume' ? 'resume' : 'html');
   }, [open, mode]);
@@ -64,7 +67,7 @@ export default function ExportDialog({ open, onClose, project, onOpenChecklist, 
       });
       const size = new Blob([out]).size;
       download(exportFilename(project), out, 'text/html');
-      setReport({ ...rep, size, embed });
+      setReport({ ...rep, size, embed, project });
       toast.success(`Downloaded ${exportFilename(project)} (${bytes(size)})`);
     } catch (e) {
       console.error(e);
@@ -80,8 +83,7 @@ export default function ExportDialog({ open, onClose, project, onOpenChecklist, 
   const makeLink = async () => {
     setBusy('share');
     try {
-      setShare(await buildShareLink(project, { slim }));
-      setShowQr(false);
+      setShare({ ...(await buildShareLink(project, { slim })), project });
     } catch {
       toast.error('Couldn’t create a link in this browser.');
     } finally {
@@ -95,12 +97,12 @@ export default function ExportDialog({ open, onClose, project, onOpenChecklist, 
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error('Copy failed — select the link and copy it manually.');
+      toast.error('Copy failed. Select the link and copy it manually.');
     }
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Publish & export" description="Your portfolio belongs to you. Take it anywhere." size="lg">
+    <Modal open={open} onClose={onClose} title="Publish & export" description="Download it, print it or share it as a link." size="lg">
       {blocking > 0 && (
         <button onClick={onOpenChecklist} className="mb-4 flex w-full items-center gap-3 rounded-lg bg-amber-50 px-3.5 py-2.5 text-left text-[13px] text-amber-950 ring-1 ring-amber-200 hover:bg-amber-100">
           <LuCircleAlert aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-700" />
@@ -109,7 +111,7 @@ export default function ExportDialog({ open, onClose, project, onOpenChecklist, 
         </button>
       )}
       <div className="space-y-2.5">
-        <Option icon={LuFileText} title="Résumé" description="A print-perfect PDF generated from the same content, plus plain text for application portals." active={active === 'resume'} onClick={() => setActive('resume')}>
+        <Option icon={LuFileText} title="Résumé" description="A PDF made from the same content, plus plain text for application portals." active={active === 'resume'} onClick={() => setActive('resume')}>
           <div className="flex flex-wrap gap-2">
             <button onClick={resumePdf} className="btn btn-md btn-primary"><LuPrinter className="h-4 w-4" /> Résumé PDF</button>
             <button onClick={() => download(`${resumeBase}.txt`, resumeToText(project))} className="btn btn-md btn-secondary">Plain text (.txt)</button>
@@ -117,26 +119,26 @@ export default function ExportDialog({ open, onClose, project, onOpenChecklist, 
             <button onClick={() => download(`${resumeBase}.json`, JSON.stringify(toJsonResume(project), null, 2), 'application/json')} className="btn btn-md btn-secondary">JSON Resume</button>
             <button onClick={() => onPrint('letter')} className="btn btn-md btn-secondary">Cover letter PDF</button>
           </div>
-          <p className="mt-2 text-[12px] text-ink-600">Exports the active version, “{buildResume(project).cfg.name}”. In the print dialog choose <strong className="font-semibold text-ink">Save as PDF</strong> — the text stays selectable for applicant-tracking systems.</p>
+          <p className="mt-2 text-[12px] text-ink-600">Exports the active version, “{buildResume(project).cfg.name}”. In the print dialog choose <strong className="font-semibold text-ink">Save as PDF</strong>. The text stays selectable for applicant-tracking systems.</p>
         </Option>
-        <Option icon={LuDownload} title="Website (HTML file)" description="One file that looks exactly the same for everyone you send it to — fonts, images, colours and layout included." active={active === 'html'} onClick={() => setActive('html')}>
+        <Option icon={LuDownload} title="Website (HTML file)" description="One file that looks exactly the same for everyone you send it to, with fonts, images, colours and layout included." active={active === 'html'} onClick={() => setActive('html')}>
           <div className="mb-3 rounded-lg border border-ink/10 bg-white p-3">
-            <Toggle checked={embed} onChange={setEmbed} label="Self-contained (recommended)" hint="Embeds fonts and images inside the file, so it opens identically on any device — even offline, behind firewalls, or years from now. Turn off for a smaller file that loads them from the web." />
+            <Toggle checked={embed} onChange={setEmbed} label="Self-contained (recommended)" hint="Embeds fonts and images inside the file, so it opens identically on any device, including offline. Turn off for a smaller file that loads them from the web." />
           </div>
           <button onClick={html} disabled={busy === 'html'} className="btn btn-md btn-primary">
             {busy === 'html' ? <Spinner /> : <LuDownload className="h-4 w-4" />} {busy === 'html' && progress ? progress : `Download ${exportFilename(project)}`}
           </button>
-          {report && (
+          {reportShown && (
             <ul className="mt-3 space-y-1.5 rounded-lg bg-paper-50 p-3 text-[12.5px] text-ink-700 ring-1 ring-ink/10">
-              <li className="flex gap-2"><LuCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" /> {bytes(report.size)} · styles and layout built in</li>
-              <li className="flex gap-2">{report.fonts === 'embedded' ? <LuCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" /> : <LuCircleAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />} {report.fonts === 'embedded' ? 'Fonts embedded' : report.embed ? 'Fonts couldn’t be downloaded right now — they’ll load from Google Fonts' : 'Fonts load from Google Fonts'}</li>
-              {report.images.total > 0 && (
-                <li className="flex gap-2">{report.images.failed.length ? <LuCircleAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" /> : <LuCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" />} {report.images.embedded} of {report.images.total} linked images embedded{report.images.failed.length ? ' — the rest are hosted on sites that don’t allow copying; upload them instead for a fully self-contained file' : ''}</li>
+              <li className="flex gap-2"><LuCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" /> {bytes(reportShown.size)} · styles and layout built in</li>
+              <li className="flex gap-2">{reportShown.fonts === 'embedded' ? <LuCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" /> : <LuCircleAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />} {reportShown.fonts === 'embedded' ? 'Fonts embedded' : reportShown.embed ? 'Fonts couldn’t be downloaded right now, so they’ll load from Google Fonts' : 'Fonts load from Google Fonts'}</li>
+              {reportShown.images.total > 0 && (
+                <li className="flex gap-2">{reportShown.images.failed.length ? <LuCircleAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" /> : <LuCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" />} {reportShown.images.embedded} of {reportShown.images.total} linked images embedded{reportShown.images.failed.length ? '. The rest are hosted on sites that don’t allow copying. Upload them instead for a fully self-contained file' : ''}</li>
               )}
-              {report.external.map((x) => <li key={x} className="flex gap-2"><LuCircleAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-500" /> {x}</li>)}
+              {reportShown.external.map((x) => <li key={x} className="flex gap-2"><LuCircleAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-500" /> {x}</li>)}
             </ul>
           )}
-          <details className="group mt-4 rounded-lg border border-ink/10 bg-white">
+          <details className="smooth group mt-4 rounded-lg border border-ink/10 bg-white">
             <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-[13px] font-medium text-ink [&::-webkit-details-marker]:hidden">
               How to put it online (free)
               <LuChevronRight aria-hidden="true" className="h-4 w-4 text-ink-500 transition-transform group-open:rotate-90" />
@@ -149,12 +151,12 @@ export default function ExportDialog({ open, onClose, project, onOpenChecklist, 
           </details>
         </Option>
 
-        <Option icon={LuPrinter} title="Website as PDF" description="A print-ready copy of the website itself. Uses your browser’s “Save as PDF” — text stays selectable." active={active === 'pdf'} onClick={() => setActive('pdf')}>
+        <Option icon={LuPrinter} title="Website as PDF" description="A print-ready copy of the website itself. Uses your browser’s “Save as PDF”, so text stays selectable." active={active === 'pdf'} onClick={() => setActive('pdf')}>
           <button onClick={pdf} className="btn btn-md btn-primary"><LuPrinter className="h-4 w-4" /> Save website as PDF</button>
           <p className="mt-2 text-[12px] text-ink-600">In the print dialog choose “Save as PDF” and turn on “Background graphics”.</p>
         </Option>
 
-        <Option icon={LuLink} title="Share a private link" description="The whole portfolio is packed into the link itself — nothing is uploaded anywhere. Great for quick feedback." active={active === 'share'} onClick={() => setActive('share')}>
+        <Option icon={LuLink} title="Share a private link" description="The whole portfolio is packed into the link itself. Nothing is uploaded." active={active === 'share'} onClick={() => setActive('share')}>
           {!share ? (
             <div className="space-y-3">
               {JSON.stringify(project).includes('data:image') && (
@@ -166,11 +168,18 @@ export default function ExportDialog({ open, onClose, project, onOpenChecklist, 
             </div>
           ) : (
             <div className="space-y-2.5">
+              {shareStale && (
+                <div role="status" className="flex items-center gap-3 rounded-lg bg-amber-50 px-3 py-2.5 text-[12.5px] leading-relaxed text-amber-950 ring-1 ring-amber-200">
+                  <LuCircleAlert aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-700" />
+                  <span className="flex-1">You’ve edited since making this link. It still opens the older version.</span>
+                  <button onClick={makeLink} disabled={busy === 'share'} className="btn btn-sm btn-primary">{busy === 'share' ? <Spinner className="h-3 w-3" /> : null} Update link</button>
+                </div>
+              )}
               {share.privateOrigin && (
                 <div className="flex gap-2.5 rounded-lg bg-red-50 px-3 py-2.5 text-[12.5px] leading-relaxed text-red-950 ring-1 ring-red-200">
                   <LuCircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
                   <span>
-                    <strong className="font-semibold">This link only works on this computer.</strong> BuildIt is running from <code className="font-mono">{window.location.host || 'a local file'}</code>, which other people can’t reach. Open BuildIt from its public address (wherever it’s deployed) and make the link there — or send the HTML file instead.
+                    <strong className="font-semibold">This link only works on this computer.</strong> BuildIt is running from <code className="font-mono">{window.location.host || 'a local file'}</code>, which other people can’t reach. Open BuildIt from its public address (wherever it’s deployed) and make the link there, or send the HTML file instead.
                   </span>
                 </div>
               )}
@@ -191,13 +200,13 @@ export default function ExportDialog({ open, onClose, project, onOpenChecklist, 
               {showQr && (
                 <div className="flex items-center gap-3 rounded-lg border border-ink/10 bg-white p-3">
                   <QrCode value={share.url} size="132px" label="QR code for the share link" />
-                  <p className="text-[12px] leading-relaxed text-ink-600">Scan with a phone camera to open the portfolio — handy for portfolio reviews and meetups.</p>
+                  <p className="text-[12px] leading-relaxed text-ink-600">Scan with a phone camera to open the portfolio.</p>
                 </div>
               )}
-              <p className="text-[12px] text-ink-600">{share.length.toLocaleString()} characters · a snapshot of right now — make a new link after you edit.</p>
+              <p className="text-[12px] text-ink-600">{share.length.toLocaleString()} characters. The link holds a copy of your site as it was when you made it.</p>
               {share.length > 60000 && (
                 <p className="rounded-md bg-amber-50 px-2.5 py-2 text-[12px] leading-relaxed text-amber-950">
-                  This link is very long{share.hasUploads ? ' because of uploaded images' : ''}. Some apps cut long links off — for sharing widely, publish the HTML file instead.
+                  This link is very long{share.hasUploads ? ' because of uploaded images' : ''}. Some apps cut long links off. For sharing widely, publish the HTML file instead.
                 </p>
               )}
             </div>
