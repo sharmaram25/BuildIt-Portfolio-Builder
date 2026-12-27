@@ -14,7 +14,6 @@ import { download, bytes, cx, slugify } from '../lib/utils';
 
 const HOSTS = [
   { name: 'Cloudflare Pages', steps: 'Rename the file to index.html and put it in a folder. In the Cloudflare dashboard, create a Pages project with direct upload and drop the folder in. Free, and works with a custom domain.' },
-  { name: 'Netlify Drop', steps: 'Rename the file to index.html, put it in a folder, and drag the folder onto app.netlify.com/drop. You get a live URL in seconds, for free.' },
   { name: 'GitHub Pages', steps: 'Create a repository, upload the file as index.html, then turn on Pages in Settings → Pages. Free, and works with a custom domain.' },
   { name: 'Your own hosting', steps: 'Upload index.html to your web host’s public folder (often public_html) with their file manager or FTP.' },
 ];

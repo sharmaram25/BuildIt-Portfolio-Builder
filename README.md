@@ -249,7 +249,7 @@ docs/         screenshots
 
 ## Ideas for next steps
 
-- One-click deploy to Netlify or GitHub Pages with a user-supplied token
+- One-click deploy to Cloudflare Pages or GitHub Pages with a user-supplied token
 - Optional short share links (a tiny serverless store for the compressed payload) for apps that cut off long URLs
 - Multi-page sites (for example, a page per case study)
 - Optional cloud sync with end-to-end encryption
