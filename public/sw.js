@@ -49,7 +49,8 @@ self.addEventListener('fetch', (e) => {
       const hit = await c.match(req, { ignoreVary: true });
       const net = fetch(req)
         .then((res) => {
-          if (res.ok) c.put(req, res.clone()); // never store opaque responses
+          // Never store opaque responses, or the app's HTML sent in place of a file that no longer exists
+          if (res.ok && !res.headers.get('content-type')?.includes('text/html')) c.put(req, res.clone());
           return res;
         })
         .catch(() => hit);

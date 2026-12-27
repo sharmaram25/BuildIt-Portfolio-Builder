@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  // The app is a static site: no Worker code, only the files in dist/
+  "name": "buildit-portfolio-builder",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Deep links such as /editor/:id are answered with the app itself (status 200)
+    "not_found_handling": "single-page-application"
+  }
+}

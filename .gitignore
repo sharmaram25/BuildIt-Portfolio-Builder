@@ -26,3 +26,6 @@ dist-ssr
 # BuildIt
 .smoke
 .backup-original
+
+# Cloudflare local runtime
+.wrangler

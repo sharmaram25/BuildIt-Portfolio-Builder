@@ -185,15 +185,21 @@ The builder is designed for screens 1024 px and wider. Smaller screens see a cle
 
 ## Deploying
 
-BuildIt is a static site (`npm run build` → `dist/`) with no backend, so any static host works. Deep links such as `/editor/:id` need the host to serve the app for every path. That's already configured for the common hosts:
+BuildIt is a static site with no backend. It's set up for **Cloudflare** in [`wrangler.jsonc`](wrangler.jsonc), which serves `dist/` and answers deep links such as `/editor/:id` with the app. Response headers are in [`public/_headers`](public/_headers).
 
-| Host | What makes it work |
-|---|---|
-| Vercel | `vercel.json` rewrites |
-| Netlify | `netlify.toml` and `public/_redirects` |
-| Cloudflare Pages | `public/_redirects`, plus `404.html` (a copy of the app) |
-| GitHub Pages (user or org site at the domain root) | `404.html` copy of the app |
-| Surge | `200.html` copy of the app |
+**From GitHub (deploys on every push):** in the Cloudflare dashboard, create a Worker from this repository. Keep its name as `buildit-portfolio-builder`, and set the build command to `npm run build` and the deploy command to `npx wrangler deploy`.
+
+**From your computer:**
+
+```bash
+npx wrangler@4 login          # once
+npm run deploy
+npm run preview:cloudflare    # optional: try the build on Cloudflare's runtime first
+```
+
+Projects are saved per web address. When BuildIt moves to a new address, work saved at the old one doesn't come along: open the old site, download **Export → Backup (.json)** and import it at the new one. Moving a custom domain keeps the address, so saved work stays.
+
+Other static hosts work too if they serve `index.html` for unknown paths. `vercel.json` covers Vercel.
 
 Links the app hands out work even without any of that. Share links (`/?view#…`) and preview links (`/?go=/preview/…`) point at the site root, which every host serves, and then hop to the right page. After the first visit, the service worker serves the app for any path.
 

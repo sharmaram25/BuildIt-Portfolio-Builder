@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist', '.smoke', '.backup-original'] },
+  { ignores: ['.wrangler', 'dist', '.smoke', '.backup-original'] },
   { files: ['scripts/**'], languageOptions: { globals: globals.node } },
   {
     files: ['**/*.{js,jsx}'],

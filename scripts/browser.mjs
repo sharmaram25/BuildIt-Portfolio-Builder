@@ -1,6 +1,7 @@
 // Browser tests for what server rendering can't show: saving, focus and keyboard behaviour.
 // Drives an installed Chrome or Edge over the DevTools protocol, so there is nothing to install.
 //   npm run build && npm run test:browser        (set CHROME_PATH if it isn't found)
+// Set TEST_URL to test a running site, such as `npx wrangler@4 dev`, instead of the local build.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,15 +21,15 @@ if (!BROWSER) {
   console.error('No Chrome or Edge found. Set CHROME_PATH to run the browser tests.');
   process.exit(1);
 }
-if (!existsSync('dist/index.html')) {
+if (!process.env.TEST_URL && !existsSync('dist/index.html')) {
   console.error('Run `npm run build` first.');
   process.exit(1);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------- harness
-const server = await preview({ preview: { port: 0, open: false }, logLevel: 'error' });
-const URL = server.resolvedUrls.local[0].replace(/\/$/, '');
+const server = process.env.TEST_URL ? null : await preview({ preview: { port: 0, open: false }, logLevel: 'error' });
+const URL = (process.env.TEST_URL || server.resolvedUrls.local[0]).replace(/\/$/, '');
 const profile = mkdtempSync(join(tmpdir(), 'buildit-test-'));
 const chrome = spawn(BROWSER, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const endpoint = await new Promise((resolve, reject) => {
@@ -355,7 +356,7 @@ await Promise.all(
 );
 await send('Browser.close').catch(() => {});
 await new Promise((r) => (chrome.exitCode === null ? chrome.once('exit', r) : r()));
-await server.close();
+await server?.close();
 try {
   rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 } catch {
